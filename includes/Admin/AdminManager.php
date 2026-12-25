@@ -1,0 +1,882 @@
+<?php
+/**
+ * Admin Menu, Pages, EventCard Designer, Modules Panel, Translator,
+ * Shortcode Generator, Updates & Author/Support Tab for EventFlow Pro.
+ *
+ * @package EventFlowPro\Admin
+ */
+
+declare(strict_types=1);
+
+namespace EventFlowPro\Admin;
+
+use EventFlowPro\Core\Options;
+use EventFlowPro\Core\PostTypes;
+use EventFlowPro\Core\Recurrence;
+use EventFlowPro\Core\Translator;
+use EventFlowPro\Core\Updater;
+use EventFlowPro\Plugin;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+final class AdminManager {
+
+	private Plugin $plugin;
+
+	public function __construct( Plugin $plugin ) {
+		$this->plugin = $plugin;
+	}
+
+	/**
+	 * Register admin menus, assets, and form/AJAX handlers.
+	 */
+	public function register(): void {
+		add_action( 'admin_menu', array( $this, 'register_menus' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+		add_filter( 'parent_file', array( $this, 'highlight_taxonomy_parent_menu' ) );
+
+		// Secure form & AJAX handlers.
+		add_action( 'admin_post_efp_save_settings', array( $this, 'handle_save_settings' ) );
+		add_action( 'admin_post_efp_save_translations', array( $this, 'handle_save_translations' ) );
+		add_action( 'wp_ajax_efp_save_designer', array( $this, 'ajax_save_designer' ) );
+	}
+
+	/**
+	 * Register EventFlow Pro top-level menu and submenus.
+	 */
+	public function register_menus(): void {
+		$cap = 'manage_options';
+
+		add_menu_page(
+			__( 'EventFlow Pro', 'eventflow-pro' ),
+			__( 'EventFlow Pro', 'eventflow-pro' ),
+			'edit_posts',
+			'edit.php?post_type=' . PostTypes::CPT,
+			'',
+			'dashicons-calendar-alt',
+			26
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=' . PostTypes::CPT,
+			__( 'Todos los eventos', 'eventflow-pro' ),
+			__( 'Eventos', 'eventflow-pro' ),
+			'edit_posts',
+			'edit.php?post_type=' . PostTypes::CPT
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=' . PostTypes::CPT,
+			__( 'Añadir nuevo evento', 'eventflow-pro' ),
+			__( 'Añadir evento', 'eventflow-pro' ),
+			'edit_posts',
+			'post-new.php?post_type=' . PostTypes::CPT
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=' . PostTypes::CPT,
+			__( 'Categorías', 'eventflow-pro' ),
+			__( 'Categorías', 'eventflow-pro' ),
+			'manage_categories',
+			'edit-tags.php?taxonomy=' . PostTypes::TAX_TYPE . '&post_type=' . PostTypes::CPT
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=' . PostTypes::CPT,
+			__( 'Ubicaciones', 'eventflow-pro' ),
+			__( 'Ubicaciones', 'eventflow-pro' ),
+			'manage_categories',
+			'edit-tags.php?taxonomy=' . PostTypes::TAX_LOCATION . '&post_type=' . PostTypes::CPT
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=' . PostTypes::CPT,
+			__( 'Organizadores', 'eventflow-pro' ),
+			__( 'Organizadores', 'eventflow-pro' ),
+			'manage_categories',
+			'edit-tags.php?taxonomy=' . PostTypes::TAX_ORGANIZER . '&post_type=' . PostTypes::CPT
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=' . PostTypes::CPT,
+			__( 'Proveedores', 'eventflow-pro' ),
+			__( 'Proveedores', 'eventflow-pro' ),
+			'manage_categories',
+			'edit-tags.php?taxonomy=' . PostTypes::TAX_VENDOR . '&post_type=' . PostTypes::CPT
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=' . PostTypes::CPT,
+			__( 'Módulos / Addons', 'eventflow-pro' ),
+			__( 'Módulos', 'eventflow-pro' ),
+			$cap,
+			'efp-modules',
+			array( $this, 'render_modules_page' )
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=' . PostTypes::CPT,
+			__( 'Diseñador EventCard / EventTop', 'eventflow-pro' ),
+			__( 'Diseñador Card', 'eventflow-pro' ),
+			$cap,
+			'efp-designer',
+			array( $this, 'render_designer_page' )
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=' . PostTypes::CPT,
+			__( 'Traductor Integrado', 'eventflow-pro' ),
+			__( 'Traductor', 'eventflow-pro' ),
+			$cap,
+			'efp-translator',
+			array( $this, 'render_translator_page' )
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=' . PostTypes::CPT,
+			__( 'Generador de Shortcodes', 'eventflow-pro' ),
+			__( 'Shortcodes', 'eventflow-pro' ),
+			'edit_posts',
+			'efp-shortcodes',
+			array( $this, 'render_shortcode_builder_page' )
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=' . PostTypes::CPT,
+			__( 'Ajustes de EventFlow Pro', 'eventflow-pro' ),
+			__( 'Ajustes', 'eventflow-pro' ),
+			$cap,
+			'efp-settings',
+			array( $this, 'render_settings_page' )
+		);
+	}
+
+	/**
+	 * Keep EventFlow Pro parent menu open when editing event taxonomies.
+	 */
+	public function highlight_taxonomy_parent_menu( string $parent_file ): string {
+		$screen = get_current_screen();
+		if ( $screen && in_array( $screen->taxonomy, array( PostTypes::TAX_TYPE, PostTypes::TAX_LOCATION, PostTypes::TAX_ORGANIZER, PostTypes::TAX_VENDOR ), true ) ) {
+			return 'edit.php?post_type=' . PostTypes::CPT;
+		}
+
+		return $parent_file;
+	}
+
+	/**
+	 * Enqueue admin CSS and JS only on EventFlow Pro screens.
+	 */
+	public function enqueue_assets( string $hook_suffix ): void {
+		$screen = get_current_screen();
+		$is_efp = str_contains( $hook_suffix, 'efp-' )
+			|| ( $screen && PostTypes::CPT === $screen->post_type );
+
+		if ( ! $is_efp ) {
+			return;
+		}
+
+		wp_enqueue_style(
+			'efp-admin',
+			EFP_PLUGIN_URL . 'assets/css/admin.css',
+			array(),
+			EFP_VERSION
+		);
+
+		wp_enqueue_script(
+			'efp-admin',
+			EFP_PLUGIN_URL . 'assets/js/admin.js',
+			array(),
+			EFP_VERSION,
+			true
+		);
+
+		wp_localize_script(
+			'efp-admin',
+			'efpAdmin',
+			array(
+				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+				'nonce'   => wp_create_nonce( 'efp_admin_nonce' ),
+				'i18n'    => array(
+					'saving'      => __( 'Guardando...', 'eventflow-pro' ),
+					'saved'       => __( 'Guardado correctamente.', 'eventflow-pro' ),
+					'checking'    => __( 'Consultando GitHub...', 'eventflow-pro' ),
+					'copied'      => __( 'Shortcode copiado al portapapeles.', 'eventflow-pro' ),
+					'error'       => __( 'Ocurrió un error. Intenta nuevamente.', 'eventflow-pro' ),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Render shared EventFlow Pro admin header with Abel Daza + WhatsApp support button.
+	 */
+	private function render_header( string $title, string $subtitle = '' ): void {
+		?>
+		<div class="efp-admin-header">
+			<div class="efp-admin-brand">
+				<span class="efp-logo-mark">EF</span>
+				<div>
+					<h1><?php echo esc_html( $title ); ?> <span class="efp-version-pill">v<?php echo esc_html( EFP_VERSION ); ?></span></h1>
+					<?php if ( '' !== $subtitle ) : ?>
+						<p><?php echo esc_html( $subtitle ); ?></p>
+					<?php endif; ?>
+				</div>
+			</div>
+			<div class="efp-admin-actions">
+				<a href="<?php echo esc_url( $this->plugin->updater()->get_manual_check_url( admin_url( 'admin.php?page=efp-settings&tab=updates' ) ) ); ?>" class="button">
+					<?php esc_html_e( 'Buscar actualizaciones', 'eventflow-pro' ); ?>
+				</a>
+				<a href="<?php echo esc_url( EFP_SUPPORT_WHATSAPP_URL ); ?>" target="_blank" rel="noopener noreferrer" class="button efp-btn-whatsapp">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %s: WhatsApp number. */
+							__( 'Soporte por WhatsApp: %s', 'eventflow-pro' ),
+							EFP_SUPPORT_WHATSAPP_NUMBER
+						)
+					);
+					?>
+				</a>
+			</div>
+		</div>
+		<?php
+	}
+
+	// -------------------------------------------------------------------------
+	// PAGE: Modules / Addons Panel
+	// -------------------------------------------------------------------------
+
+	public function render_modules_page(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Acceso denegado.', 'eventflow-pro' ) );
+		}
+
+		$manager    = $this->plugin->modules();
+		$catalog    = $manager->get_catalog();
+		$categories = $manager->get_categories();
+		?>
+		<div class="wrap efp-wrap">
+			<?php
+			$this->render_header(
+				__( 'Ecosistema de Módulos', 'eventflow-pro' ),
+				__( 'Activa únicamente los módulos que necesitas para mantener un rendimiento óptimo.', 'eventflow-pro' )
+			);
+			?>
+
+			<div class="efp-toolbar">
+				<div class="efp-filter-pills" data-efp-module-filters>
+					<button type="button" class="efp-pill is-active" data-cat="all"><?php esc_html_e( 'Todos', 'eventflow-pro' ); ?></button>
+					<?php foreach ( $categories as $cat_slug => $cat_label ) : ?>
+						<button type="button" class="efp-pill" data-cat="<?php echo esc_attr( $cat_slug ); ?>"><?php echo esc_html( $cat_label ); ?></button>
+					<?php endforeach; ?>
+				</div>
+				<input type="search" id="efp-module-search" class="efp-search-input" placeholder="<?php esc_attr_e( 'Filtrar módulos...', 'eventflow-pro' ); ?>" />
+			</div>
+
+			<div class="efp-modules-grid" id="efp-modules-grid">
+				<?php foreach ( $catalog as $module_id => $meta ) : ?>
+					<?php
+					$enabled = $manager->is_enabled( $module_id );
+					$missing = $manager->get_missing_dependencies( $module_id );
+					?>
+					<div class="efp-module-card <?php echo $enabled ? 'is-enabled' : ''; ?>"
+						data-category="<?php echo esc_attr( (string) $meta['category'] ); ?>"
+						data-search="<?php echo esc_attr( strtolower( $meta['name'] . ' ' . $meta['description'] ) ); ?>">
+						<div class="efp-module-head">
+							<span class="efp-module-cat"><?php echo esc_html( $categories[ $meta['category'] ] ?? $meta['category'] ); ?></span>
+							<label class="efp-switch">
+								<input type="checkbox"
+									class="efp-module-toggle"
+									data-module-id="<?php echo esc_attr( $module_id ); ?>"
+									<?php checked( $enabled ); ?>
+									<?php disabled( ! $enabled && ! empty( $missing ) ); ?> />
+								<span class="efp-slider"></span>
+							</label>
+						</div>
+						<h3><?php echo esc_html( (string) $meta['name'] ); ?></h3>
+						<p><?php echo esc_html( (string) $meta['description'] ); ?></p>
+						<?php if ( ! empty( $missing ) ) : ?>
+							<div class="efp-module-dep-warn">
+								<?php
+								echo esc_html(
+									sprintf(
+										/* translators: %s: Dependency names. */
+										__( 'Requiere: %s', 'eventflow-pro' ),
+										implode( ', ', $missing )
+									)
+								);
+								?>
+							</div>
+						<?php endif; ?>
+					</div>
+				<?php endforeach; ?>
+			</div>
+		</div>
+		<?php
+	}
+
+	// -------------------------------------------------------------------------
+	// PAGE: EventTop & EventCard Drag & Drop Designer
+	// -------------------------------------------------------------------------
+
+	public function render_designer_page(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Acceso denegado.', 'eventflow-pro' ) );
+		}
+
+		$stored   = get_option( Options::DESIGNER_OPTION, array() );
+		$defaults = Options::default_designer();
+		$designer = array(
+			'eventtop'  => ! empty( $stored['eventtop'] ) && is_array( $stored['eventtop'] ) ? $stored['eventtop'] : $defaults['eventtop'],
+			'eventcard' => ! empty( $stored['eventcard'] ) && is_array( $stored['eventcard'] ) ? $stored['eventcard'] : $defaults['eventcard'],
+		);
+		?>
+		<div class="wrap efp-wrap">
+			<?php
+			$this->render_header(
+				__( 'Diseñador de EventTop y EventCard', 'eventflow-pro' ),
+				__( 'Arrastra y suelta los bloques para definir el orden y visibilidad de cada sección del evento.', 'eventflow-pro' )
+			);
+			?>
+
+			<div class="efp-designer-grid">
+				<div class="efp-panel">
+					<h2><?php esc_html_e( 'EventTop (Cabecera Compacta)', 'eventflow-pro' ); ?></h2>
+					<p class="description"><?php esc_html_e( 'Bloques visibles antes de desplegar la tarjeta del evento.', 'eventflow-pro' ); ?></p>
+					<ul class="efp-sortable-list" data-zone="eventtop">
+						<?php foreach ( $designer['eventtop'] as $block ) : ?>
+							<li class="efp-sortable-item" draggable="true" data-id="<?php echo esc_attr( (string) $block['id'] ); ?>" data-label="<?php echo esc_attr( (string) $block['label'] ); ?>">
+								<span class="efp-drag-handle" aria-hidden="true">&#9776;</span>
+								<label>
+									<input type="checkbox" <?php checked( ! empty( $block['enabled'] ) ); ?> />
+									<span><?php echo esc_html( (string) $block['label'] ); ?></span>
+								</label>
+								<code><?php echo esc_html( (string) $block['id'] ); ?></code>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				</div>
+
+				<div class="efp-panel">
+					<h2><?php esc_html_e( 'EventCard (Tarjeta Desplegable / Modal)', 'eventflow-pro' ); ?></h2>
+					<p class="description"><?php esc_html_e( 'Bloques visibles al expandir el evento en acordeón, lightbox o página individual.', 'eventflow-pro' ); ?></p>
+					<ul class="efp-sortable-list" data-zone="eventcard">
+						<?php foreach ( $designer['eventcard'] as $block ) : ?>
+							<li class="efp-sortable-item" draggable="true" data-id="<?php echo esc_attr( (string) $block['id'] ); ?>" data-label="<?php echo esc_attr( (string) $block['label'] ); ?>">
+								<span class="efp-drag-handle" aria-hidden="true">&#9776;</span>
+								<label>
+									<input type="checkbox" <?php checked( ! empty( $block['enabled'] ) ); ?> />
+									<span><?php echo esc_html( (string) $block['label'] ); ?></span>
+								</label>
+								<code><?php echo esc_html( (string) $block['id'] ); ?></code>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				</div>
+			</div>
+
+			<div class="efp-designer-footer">
+				<button type="button" class="button button-primary button-large" id="efp-save-designer"><?php esc_html_e( 'Guardar diseño de tarjeta', 'eventflow-pro' ); ?></button>
+				<span id="efp-designer-status" class="efp-inline-status"></span>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * AJAX handler to persist EventTop & EventCard designer layout.
+	 */
+	public function ajax_save_designer(): void {
+		check_ajax_referer( 'efp_admin_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Sin permisos.', 'eventflow-pro' ) ), 403 );
+		}
+
+		$raw = isset( $_POST['layout'] ) ? wp_unslash( (string) $_POST['layout'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$decoded = json_decode( $raw, true );
+
+		if ( ! is_array( $decoded ) || ! isset( $decoded['eventtop'], $decoded['eventcard'] ) ) {
+			wp_send_json_error( array( 'message' => __( 'Datos de diseño inválidos.', 'eventflow-pro' ) ), 400 );
+		}
+
+		$clean = array(
+			'eventtop'  => array(),
+			'eventcard' => array(),
+		);
+
+		foreach ( array( 'eventtop', 'eventcard' ) as $zone ) {
+			if ( ! is_array( $decoded[ $zone ] ) ) {
+				continue;
+			}
+			foreach ( $decoded[ $zone ] as $item ) {
+				if ( ! is_array( $item ) || empty( $item['id'] ) ) {
+					continue;
+				}
+				$clean[ $zone ][] = array(
+					'id'      => sanitize_key( (string) $item['id'] ),
+					'label'   => sanitize_text_field( (string) ( $item['label'] ?? $item['id'] ) ),
+					'enabled' => ! empty( $item['enabled'] ),
+				);
+			}
+		}
+
+		update_option( Options::DESIGNER_OPTION, $clean, false );
+
+		wp_send_json_success( array( 'message' => __( 'Diseño de EventTop y EventCard guardado.', 'eventflow-pro' ) ) );
+	}
+
+	// -------------------------------------------------------------------------
+	// PAGE: Built-in 3-Language Translator (L1 / L2 / L3)
+	// -------------------------------------------------------------------------
+
+	public function render_translator_page(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Acceso denegado.', 'eventflow-pro' ) );
+		}
+
+		$slot    = isset( $_GET['slot'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['slot'] ) ) : 'L1';
+		$slot    = in_array( $slot, Translator::SLOTS, true ) ? $slot : 'L1';
+		$strings = Translator::get_slot( $slot );
+		$saved   = ! empty( $_GET['updated'] );
+		?>
+		<div class="wrap efp-wrap">
+			<?php
+			$this->render_header(
+				__( 'Traductor Integrado (hasta 3 idiomas)', 'eventflow-pro' ),
+				__( 'Personaliza todos los textos visibles del calendario sin depender de archivos .po/.mo. Usa [eventflow_calendar lang="L2"] para alternar idiomas.', 'eventflow-pro' )
+			);
+			?>
+
+			<?php if ( $saved ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Traducciones guardadas correctamente.', 'eventflow-pro' ); ?></p></div>
+			<?php endif; ?>
+
+			<div class="efp-tabs-bar">
+				<?php foreach ( Translator::SLOTS as $s ) : ?>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=efp-translator&slot=' . $s ) ); ?>"
+						class="efp-tab-link <?php echo $s === $slot ? 'is-active' : ''; ?>">
+						<?php echo esc_html( sprintf( __( 'Idioma %s', 'eventflow-pro' ), $s ) ); ?>
+					</a>
+				<?php endforeach; ?>
+			</div>
+
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="efp-panel">
+				<input type="hidden" name="action" value="efp_save_translations" />
+				<input type="hidden" name="slot" value="<?php echo esc_attr( $slot ); ?>" />
+				<?php wp_nonce_field( 'efp_save_translations_nonce' ); ?>
+
+				<div class="efp-translator-list">
+					<?php foreach ( $strings as $key => $value ) : ?>
+						<div class="efp-translator-row">
+							<label for="efp_tr_<?php echo esc_attr( $key ); ?>"><code><?php echo esc_html( $key ); ?></code></label>
+							<input type="text" id="efp_tr_<?php echo esc_attr( $key ); ?>" name="strings[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $value ); ?>" class="regular-text" />
+						</div>
+					<?php endforeach; ?>
+				</div>
+
+				<p class="submit">
+					<button type="submit" class="button button-primary button-large"><?php esc_html_e( 'Guardar traducciones', 'eventflow-pro' ); ?></button>
+				</p>
+			</form>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Handle saving translator slot form.
+	 */
+	public function handle_save_translations(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Acceso denegado.', 'eventflow-pro' ), 403 );
+		}
+
+		check_admin_referer( 'efp_save_translations_nonce' );
+
+		$slot    = isset( $_POST['slot'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['slot'] ) ) : 'L1';
+		$strings = isset( $_POST['strings'] ) && is_array( $_POST['strings'] ) ? wp_unslash( $_POST['strings'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+		Translator::save_slot( $slot, $strings );
+
+		wp_safe_redirect( admin_url( 'admin.php?page=efp-translator&slot=' . rawurlencode( $slot ) . '&updated=1' ) );
+		exit;
+	}
+
+	// -------------------------------------------------------------------------
+	// PAGE: Interactive Shortcode Builder
+	// -------------------------------------------------------------------------
+
+	public function render_shortcode_builder_page(): void {
+		$categories = get_terms( array( 'taxonomy' => PostTypes::TAX_TYPE, 'hide_empty' => false ) );
+		?>
+		<div class="wrap efp-wrap">
+			<?php
+			$this->render_header(
+				__( 'Generador Interactivo de Shortcodes', 'eventflow-pro' ),
+				__( 'Configura visualmente los parámetros de [eventflow_calendar] y cópialo en cualquier página o bloque.', 'eventflow-pro' )
+			);
+			?>
+
+			<div class="efp-panel" id="efp-shortcode-builder">
+				<div class="efp-field-grid">
+					<div class="efp-field">
+						<label for="sc_view"><?php esc_html_e( 'Vista del calendario', 'eventflow-pro' ); ?></label>
+						<select id="sc_view" data-sc-param="view">
+							<option value="list"><?php esc_html_e( 'Lista Minimalista (Por defecto)', 'eventflow-pro' ); ?></option>
+							<option value="fullcal">FullCal (Cuadrícula mensual)</option>
+							<option value="weekly">Weekly View (Semanal)</option>
+							<option value="daily">Daily View (Diaria)</option>
+							<option value="yearly">Yearly View (Anual)</option>
+							<option value="tile">Tile / Grid View</option>
+							<option value="slider">Event Slider</option>
+							<option value="map">Events Map (OSM/Google)</option>
+						</select>
+					</div>
+					<div class="efp-field">
+						<label for="sc_category"><?php esc_html_e( 'Categoría (slug)', 'eventflow-pro' ); ?></label>
+						<select id="sc_category" data-sc-param="category">
+							<option value=""><?php esc_html_e( 'Todas las categorías', 'eventflow-pro' ); ?></option>
+							<?php if ( is_array( $categories ) ) : ?>
+								<?php foreach ( $categories as $cat ) : ?>
+									<option value="<?php echo esc_attr( $cat->slug ); ?>"><?php echo esc_html( $cat->name ); ?></option>
+								<?php endforeach; ?>
+							<?php endif; ?>
+						</select>
+					</div>
+					<div class="efp-field">
+						<label for="sc_lang"><?php esc_html_e( 'Idioma (Traductor)', 'eventflow-pro' ); ?></label>
+						<select id="sc_lang" data-sc-param="lang">
+							<option value="L1">L1</option>
+							<option value="L2">L2</option>
+							<option value="L3">L3</option>
+						</select>
+					</div>
+					<div class="efp-field">
+						<label for="sc_limit"><?php esc_html_e( 'Eventos por página', 'eventflow-pro' ); ?></label>
+						<input type="number" id="sc_limit" data-sc-param="limit" value="10" min="1" max="100" />
+					</div>
+					<div class="efp-field">
+						<label><input type="checkbox" data-sc-param="filters" value="yes" checked /> <?php esc_html_e( 'Mostrar barra de filtros y búsqueda AJAX', 'eventflow-pro' ); ?></label>
+					</div>
+					<div class="efp-field">
+						<label><input type="checkbox" data-sc-param="featured_only" value="yes" /> <?php esc_html_e( 'Solo eventos destacados', 'eventflow-pro' ); ?></label>
+					</div>
+					<div class="efp-field">
+						<label><input type="checkbox" data-sc-param="hide_past" value="yes" /> <?php esc_html_e( 'Ocultar eventos pasados', 'eventflow-pro' ); ?></label>
+					</div>
+					<div class="efp-field">
+						<label><input type="checkbox" data-sc-param="members_only" value="yes" /> <?php esc_html_e( 'Solo usuarios conectados', 'eventflow-pro' ); ?></label>
+					</div>
+				</div>
+
+				<div class="efp-shortcode-output-box">
+					<code id="efp-shortcode-output">[eventflow_calendar view="list" lang="L1" limit="10" filters="yes"]</code>
+					<button type="button" class="button button-primary" id="efp-copy-shortcode"><?php esc_html_e( 'Copiar Shortcode', 'eventflow-pro' ); ?></button>
+				</div>
+			</div>
+		</div>
+		<?php
+	}
+
+	// -------------------------------------------------------------------------
+	// PAGE: Settings (General, Integrations, Updates, Author & Support)
+	// -------------------------------------------------------------------------
+
+	public function render_settings_page(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Acceso denegado.', 'eventflow-pro' ) );
+		}
+
+		$tab      = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : 'general';
+		$settings = $this->plugin->options()->all();
+		$updater  = $this->plugin->options()->get_updater_settings();
+		$saved    = ! empty( $_GET['updated'] );
+
+		$tabs = array(
+			'general'      => __( 'General y Apariencia', 'eventflow-pro' ),
+			'integrations' => __( 'Mapas y Virtuales', 'eventflow-pro' ),
+			'updates'      => __( 'Actualizaciones', 'eventflow-pro' ),
+			'support'      => __( 'Autor y Soporte', 'eventflow-pro' ),
+		);
+		if ( ! isset( $tabs[ $tab ] ) ) {
+			$tab = 'general';
+		}
+		?>
+		<div class="wrap efp-wrap">
+			<?php
+			$this->render_header(
+				__( 'Ajustes de EventFlow Pro', 'eventflow-pro' ),
+				__( 'Configura apariencia, zonas horarias, integraciones, actualizaciones desde GitHub y soporte técnico.', 'eventflow-pro' )
+			);
+			?>
+
+			<?php if ( $saved ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Ajustes guardados correctamente.', 'eventflow-pro' ); ?></p></div>
+			<?php endif; ?>
+
+			<div class="efp-tabs-bar">
+				<?php foreach ( $tabs as $slug => $label ) : ?>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=efp-settings&tab=' . $slug ) ); ?>"
+						class="efp-tab-link <?php echo $slug === $tab ? 'is-active' : ''; ?>">
+						<?php echo esc_html( $label ); ?>
+					</a>
+				<?php endforeach; ?>
+			</div>
+
+			<?php if ( 'general' === $tab || 'integrations' === $tab ) : ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="efp-panel">
+					<input type="hidden" name="action" value="efp_save_settings" />
+					<input type="hidden" name="tab" value="<?php echo esc_attr( $tab ); ?>" />
+					<?php wp_nonce_field( 'efp_save_settings_nonce' ); ?>
+
+					<?php if ( 'general' === $tab ) : ?>
+						<div class="efp-field-grid">
+							<div class="efp-field">
+								<label for="primary_color"><?php esc_html_e( 'Color primario', 'eventflow-pro' ); ?></label>
+								<input type="color" id="primary_color" name="efp_settings[primary_color]" value="<?php echo esc_attr( (string) $settings['primary_color'] ); ?>" />
+							</div>
+							<div class="efp-field">
+								<label for="secondary_color"><?php esc_html_e( 'Color secundario', 'eventflow-pro' ); ?></label>
+								<input type="color" id="secondary_color" name="efp_settings[secondary_color]" value="<?php echo esc_attr( (string) $settings['secondary_color'] ); ?>" />
+							</div>
+							<div class="efp-field">
+								<label for="accent_gradient_start"><?php esc_html_e( 'Inicio de degradado', 'eventflow-pro' ); ?></label>
+								<input type="color" id="accent_gradient_start" name="efp_settings[accent_gradient_start]" value="<?php echo esc_attr( (string) $settings['accent_gradient_start'] ); ?>" />
+							</div>
+							<div class="efp-field">
+								<label for="accent_gradient_end"><?php esc_html_e( 'Fin de degradado', 'eventflow-pro' ); ?></label>
+								<input type="color" id="accent_gradient_end" name="efp_settings[accent_gradient_end]" value="<?php echo esc_attr( (string) $settings['accent_gradient_end'] ); ?>" />
+							</div>
+							<div class="efp-field">
+								<label for="default_interaction"><?php esc_html_e( 'Interacción por defecto de eventos', 'eventflow-pro' ); ?></label>
+								<select id="default_interaction" name="efp_settings[default_interaction]">
+									<option value="accordion" <?php selected( $settings['default_interaction'], 'accordion' ); ?>><?php esc_html_e( 'Acordeón desplegable', 'eventflow-pro' ); ?></option>
+									<option value="modal" <?php selected( $settings['default_interaction'], 'modal' ); ?>><?php esc_html_e( 'Modal / Lightbox', 'eventflow-pro' ); ?></option>
+									<option value="single" <?php selected( $settings['default_interaction'], 'single' ); ?>><?php esc_html_e( 'Página individual', 'eventflow-pro' ); ?></option>
+									<option value="external" <?php selected( $settings['default_interaction'], 'external' ); ?>><?php esc_html_e( 'Enlace externo', 'eventflow-pro' ); ?></option>
+								</select>
+							</div>
+							<div class="efp-field">
+								<label for="default_timezone"><?php esc_html_e( 'Zona horaria por defecto', 'eventflow-pro' ); ?></label>
+								<select id="default_timezone" name="efp_settings[default_timezone]">
+									<?php echo wp_timezone_choice( (string) $settings['default_timezone'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+								</select>
+							</div>
+							<div class="efp-field">
+								<label for="active_language_slot"><?php esc_html_e( 'Idioma activo por defecto', 'eventflow-pro' ); ?></label>
+								<select id="active_language_slot" name="efp_settings[active_language_slot]">
+									<option value="L1" <?php selected( $settings['active_language_slot'], 'L1' ); ?>>L1</option>
+									<option value="L2" <?php selected( $settings['active_language_slot'], 'L2' ); ?>>L2</option>
+									<option value="L3" <?php selected( $settings['active_language_slot'], 'L3' ); ?>>L3</option>
+								</select>
+							</div>
+							<div class="efp-field efp-field-checkbox">
+								<label><input type="checkbox" name="efp_settings[show_local_timezone_btn]" value="1" <?php checked( ! empty( $settings['show_local_timezone_btn'] ) ); ?> /> <?php esc_html_e( 'Mostrar botón "Ver en mi hora local"', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[enable_schema_jsonld]" value="1" <?php checked( ! empty( $settings['enable_schema_jsonld'] ) ); ?> /> <?php esc_html_e( 'Activar SEO Schema.org / JSON-LD automático', 'eventflow-pro' ); ?></label>
+							</div>
+						</div>
+						<div class="efp-field" style="margin-top:16px;">
+							<label for="custom_css"><?php esc_html_e( 'CSS Personalizado', 'eventflow-pro' ); ?></label>
+							<textarea id="custom_css" name="efp_settings[custom_css]" rows="5" class="code" style="width:100%;"><?php echo esc_textarea( (string) $settings['custom_css'] ); ?></textarea>
+						</div>
+
+						<hr class="efp-divider" />
+						<h3><?php esc_html_e( 'Exportación masiva de eventos', 'eventflow-pro' ); ?></h3>
+						<p>
+							<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=efp_export_csv' ), 'efp_export_csv_nonce' ) ); ?>" class="button"><?php esc_html_e( 'Exportar todos los eventos (CSV)', 'eventflow-pro' ); ?></a>
+							<a href="<?php echo esc_url( Recurrence::get_ics_url( 0 ) ); ?>" class="button"><?php esc_html_e( 'Descargar calendario completo (.ICS)', 'eventflow-pro' ); ?></a>
+						</p>
+					<?php else : ?>
+						<div class="efp-field-grid">
+							<div class="efp-field">
+								<label for="map_provider"><?php esc_html_e( 'Proveedor de mapas', 'eventflow-pro' ); ?></label>
+								<select id="map_provider" name="efp_settings[map_provider]">
+									<option value="osm" <?php selected( $settings['map_provider'], 'osm' ); ?>>OpenStreetMap + Leaflet.js (Gratuito / Por defecto)</option>
+									<option value="google" <?php selected( $settings['map_provider'], 'google' ); ?>>Google Maps / Places API</option>
+								</select>
+							</div>
+							<div class="efp-field">
+								<label for="google_maps_api_key"><?php esc_html_e( 'Google Maps API Key (opcional)', 'eventflow-pro' ); ?></label>
+								<input type="text" id="google_maps_api_key" name="efp_settings[google_maps_api_key]" value="<?php echo esc_attr( (string) $settings['google_maps_api_key'] ); ?>" />
+							</div>
+							<div class="efp-field">
+								<label for="jitsi_domain"><?php esc_html_e( 'Dominio Jitsi Meet', 'eventflow-pro' ); ?></label>
+								<input type="text" id="jitsi_domain" name="efp_settings[jitsi_domain]" value="<?php echo esc_attr( (string) $settings['jitsi_domain'] ); ?>" placeholder="meet.jit.si" />
+							</div>
+							<div class="efp-field">
+								<label for="zoom_account_id"><?php esc_html_e( 'Zoom Account ID (Server-to-Server OAuth)', 'eventflow-pro' ); ?></label>
+								<input type="text" id="zoom_account_id" name="efp_settings[zoom_account_id]" value="<?php echo esc_attr( (string) $settings['zoom_account_id'] ); ?>" />
+							</div>
+							<div class="efp-field">
+								<label for="zoom_client_id"><?php esc_html_e( 'Zoom Client ID', 'eventflow-pro' ); ?></label>
+								<input type="text" id="zoom_client_id" name="efp_settings[zoom_client_id]" value="<?php echo esc_attr( (string) $settings['zoom_client_id'] ); ?>" />
+							</div>
+							<div class="efp-field">
+								<label for="zoom_client_secret"><?php esc_html_e( 'Zoom Client Secret', 'eventflow-pro' ); ?></label>
+								<input type="password" id="zoom_client_secret" name="efp_settings[zoom_client_secret]" value="<?php echo esc_attr( (string) $settings['zoom_client_secret'] ); ?>" autocomplete="new-password" />
+							</div>
+							<div class="efp-field efp-field-checkbox">
+								<label>
+									<input type="checkbox" name="efp_settings[delete_data_on_uninstall]" value="1" <?php checked( ! empty( $settings['delete_data_on_uninstall'] ) ); ?> />
+									<?php esc_html_e( 'Eliminar todas las tablas y opciones al desinstalar el plugin', 'eventflow-pro' ); ?>
+								</label>
+							</div>
+						</div>
+					<?php endif; ?>
+
+					<p class="submit">
+						<button type="submit" class="button button-primary button-large"><?php esc_html_e( 'Guardar cambios', 'eventflow-pro' ); ?></button>
+					</p>
+				</form>
+
+			<?php elseif ( 'updates' === $tab ) : ?>
+				<?php
+				$remote     = $this->plugin->updater()->fetch_remote_info( false );
+				$last_check = get_option( Updater::LAST_CHECK_OPTION, array() );
+				?>
+				<div class="efp-panel">
+					<h2><?php esc_html_e( 'Actualizador Automático desde GitHub', 'eventflow-pro' ); ?></h2>
+					<div class="efp-update-summary">
+						<div><strong><?php esc_html_e( 'Versión instalada:', 'eventflow-pro' ); ?></strong> <code>v<?php echo esc_html( EFP_VERSION ); ?></code></div>
+						<div><strong><?php esc_html_e( 'Última versión en GitHub:', 'eventflow-pro' ); ?></strong> <code id="efp-remote-version"><?php echo esc_html( $remote ? 'v' . $remote['version'] : '—' ); ?></code></div>
+						<div><strong><?php esc_html_e( 'Última comprobación:', 'eventflow-pro' ); ?></strong> <span id="efp-last-checked"><?php echo esc_html( (string) ( $last_check['checked_at'] ?? __( 'Nunca', 'eventflow-pro' ) ) ); ?></span></div>
+					</div>
+
+					<p style="margin-top:16px;">
+						<button type="button" class="button button-primary button-large" id="efp-btn-check-updates">
+							<?php esc_html_e( 'Buscar actualizaciones ahora', 'eventflow-pro' ); ?>
+						</button>
+						<span id="efp-update-status-msg" class="efp-inline-status"></span>
+					</p>
+
+					<div id="efp-changelog-box" class="efp-changelog-box" <?php echo empty( $remote['sections']['changelog'] ) ? 'style="display:none;"' : ''; ?>>
+						<h3><?php esc_html_e( 'Registro de cambios (Changelog)', 'eventflow-pro' ); ?></h3>
+						<div id="efp-changelog-content">
+							<?php echo wp_kses_post( (string) ( $remote['sections']['changelog'] ?? '' ) ); ?>
+						</div>
+					</div>
+
+					<hr class="efp-divider" />
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<input type="hidden" name="action" value="efp_save_settings" />
+						<input type="hidden" name="tab" value="updates" />
+						<?php wp_nonce_field( 'efp_save_settings_nonce' ); ?>
+						<div class="efp-field-grid">
+							<div class="efp-field">
+								<label for="updater_info_url"><?php esc_html_e( 'URL de info.json en GitHub', 'eventflow-pro' ); ?></label>
+								<input type="url" id="updater_info_url" name="efp_updater[info_url]" value="<?php echo esc_attr( (string) $updater['info_url'] ); ?>" class="regular-text" style="width:100%;" />
+							</div>
+							<div class="efp-field">
+								<label for="updater_cache_hours"><?php esc_html_e( 'Caché de comprobación (horas)', 'eventflow-pro' ); ?></label>
+								<input type="number" id="updater_cache_hours" name="efp_updater[cache_hours]" value="<?php echo esc_attr( (string) $updater['cache_hours'] ); ?>" min="1" max="72" />
+							</div>
+						</div>
+						<p class="submit">
+							<button type="submit" class="button button-secondary"><?php esc_html_e( 'Guardar configuración del actualizador', 'eventflow-pro' ); ?></button>
+						</p>
+					</form>
+				</div>
+
+			<?php elseif ( 'support' === $tab ) : ?>
+				<div class="efp-panel efp-support-card">
+					<div class="efp-support-hero">
+						<span class="efp-logo-mark efp-logo-lg">EF</span>
+						<div>
+							<h2>EventFlow Pro <span class="efp-version-pill">v<?php echo esc_html( EFP_VERSION ); ?></span></h2>
+							<p><?php esc_html_e( 'Desarrollado con arquitectura modular empresarial para WordPress.', 'eventflow-pro' ); ?></p>
+							<p><strong><?php esc_html_e( 'Autor:', 'eventflow-pro' ); ?></strong> <?php echo esc_html( EFP_AUTHOR_NAME ); ?></p>
+						</div>
+					</div>
+
+					<div class="efp-support-actions">
+						<a href="<?php echo esc_url( EFP_SUPPORT_WHATSAPP_URL ); ?>" target="_blank" rel="noopener noreferrer" class="button button-large efp-btn-whatsapp">
+							<?php
+							echo esc_html(
+								sprintf(
+									/* translators: %s: WhatsApp number. */
+									__( 'Soporte por WhatsApp: %s', 'eventflow-pro' ),
+									EFP_SUPPORT_WHATSAPP_NUMBER
+								)
+							);
+							?>
+						</a>
+						<a href="<?php echo esc_url( $this->plugin->updater()->get_manual_check_url( admin_url( 'admin.php?page=efp-settings&tab=updates' ) ) ); ?>" class="button button-large">
+							<?php esc_html_e( 'Buscar actualizaciones', 'eventflow-pro' ); ?>
+						</a>
+					</div>
+
+					<hr class="efp-divider" />
+					<h3><?php esc_html_e( 'Información del entorno', 'eventflow-pro' ); ?></h3>
+					<table class="widefat striped" style="max-width:680px;">
+						<tbody>
+							<tr><th><?php esc_html_e( 'Versión del Plugin', 'eventflow-pro' ); ?></th><td><?php echo esc_html( EFP_VERSION ); ?></td></tr>
+							<tr><th><?php esc_html_e( 'Versión de Base de Datos', 'eventflow-pro' ); ?></th><td><?php echo esc_html( (string) get_option( 'efp_db_version', EFP_DB_VERSION ) ); ?></td></tr>
+							<tr><th><?php esc_html_e( 'Versión de PHP', 'eventflow-pro' ); ?></th><td><?php echo esc_html( PHP_VERSION ); ?></td></tr>
+							<tr><th><?php esc_html_e( 'Versión de WordPress', 'eventflow-pro' ); ?></th><td><?php echo esc_html( get_bloginfo( 'version' ) ); ?></td></tr>
+							<tr><th><?php esc_html_e( 'WooCommerce', 'eventflow-pro' ); ?></th><td><?php echo class_exists( 'WooCommerce' ) ? esc_html__( 'Activo', 'eventflow-pro' ) : esc_html__( 'No instalado', 'eventflow-pro' ); ?></td></tr>
+							<tr><th><?php esc_html_e( 'Canal de actualizaciones', 'eventflow-pro' ); ?></th><td><code><?php echo esc_html( $this->plugin->updater()->get_info_url() ); ?></code></td></tr>
+						</tbody>
+					</table>
+				</div>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Persist settings form submissions securely.
+	 */
+	public function handle_save_settings(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Acceso denegado.', 'eventflow-pro' ), 403 );
+		}
+
+		check_admin_referer( 'efp_save_settings_nonce' );
+
+		$tab = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( (string) $_POST['tab'] ) ) : 'general';
+
+		if ( 'updates' === $tab && isset( $_POST['efp_updater'] ) && is_array( $_POST['efp_updater'] ) ) {
+			$raw_u = wp_unslash( $_POST['efp_updater'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$this->plugin->options()->update_updater_settings(
+				array(
+					'info_url'    => esc_url_raw( (string) ( $raw_u['info_url'] ?? EFP_DEFAULT_UPDATE_INFO_URL ) ),
+					'cache_hours' => max( 1, min( 72, absint( $raw_u['cache_hours'] ?? 12 ) ) ),
+				)
+			);
+			delete_transient( Updater::TRANSIENT_KEY );
+		} elseif ( isset( $_POST['efp_settings'] ) && is_array( $_POST['efp_settings'] ) ) {
+			$raw = wp_unslash( $_POST['efp_settings'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$clean = array();
+
+			if ( 'general' === $tab ) {
+				$clean['primary_color']           = sanitize_hex_color( (string) ( $raw['primary_color'] ?? '#2563eb' ) ) ?: '#2563eb';
+				$clean['secondary_color']         = sanitize_hex_color( (string) ( $raw['secondary_color'] ?? '#0f172a' ) ) ?: '#0f172a';
+				$clean['accent_gradient_start']   = sanitize_hex_color( (string) ( $raw['accent_gradient_start'] ?? '#2563eb' ) ) ?: '#2563eb';
+				$clean['accent_gradient_end']     = sanitize_hex_color( (string) ( $raw['accent_gradient_end'] ?? '#7c3aed' ) ) ?: '#7c3aed';
+				$clean['default_interaction']     = sanitize_key( (string) ( $raw['default_interaction'] ?? 'accordion' ) );
+				$clean['default_timezone']        = sanitize_text_field( (string) ( $raw['default_timezone'] ?? wp_timezone_string() ) );
+				$clean['active_language_slot']    = in_array( (string) ( $raw['active_language_slot'] ?? 'L1' ), Translator::SLOTS, true ) ? (string) $raw['active_language_slot'] : 'L1';
+				$clean['show_local_timezone_btn'] = ! empty( $raw['show_local_timezone_btn'] );
+				$clean['enable_schema_jsonld']    = ! empty( $raw['enable_schema_jsonld'] );
+				$clean['custom_css']              = wp_strip_all_tags( (string) ( $raw['custom_css'] ?? '' ) );
+			} elseif ( 'integrations' === $tab ) {
+				$clean['map_provider']             = in_array( (string) ( $raw['map_provider'] ?? 'osm' ), array( 'osm', 'google' ), true ) ? (string) $raw['map_provider'] : 'osm';
+				$clean['google_maps_api_key']      = sanitize_text_field( (string) ( $raw['google_maps_api_key'] ?? '' ) );
+				$clean['jitsi_domain']             = sanitize_text_field( (string) ( $raw['jitsi_domain'] ?? 'meet.jit.si' ) );
+				$clean['zoom_account_id']          = sanitize_text_field( (string) ( $raw['zoom_account_id'] ?? '' ) );
+				$clean['zoom_client_id']           = sanitize_text_field( (string) ( $raw['zoom_client_id'] ?? '' ) );
+				$clean['zoom_client_secret']       = sanitize_text_field( (string) ( $raw['zoom_client_secret'] ?? '' ) );
+				$clean['delete_data_on_uninstall'] = ! empty( $raw['delete_data_on_uninstall'] );
+			}
+
+			if ( ! empty( $clean ) ) {
+				$this->plugin->options()->update( $clean );
+			}
+		}
+
+		wp_safe_redirect( admin_url( 'admin.php?page=efp-settings&tab=' . rawurlencode( $tab ) . '&updated=1' ) );
+		exit;
+	}
+}

@@ -1,0 +1,27 @@
+{
+    "name": "abeldaza/eventflow-pro",
+    "description": "EventFlow Pro - Enterprise WordPress Event Management, Calendar Views, Ticketing, RSVP & Modular Ecosystem.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "homepage": "https://wa.me/51994447715",
+    "authors": [
+        {
+            "name": "Abel Daza",
+            "homepage": "https://wa.me/51994447715",
+            "role": "Lead Architect & Developer"
+        }
+    ],
+    "require": {
+        "php": ">=8.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "EventFlowPro\\": "includes/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    },
+    "minimum-stability": "stable"
+}

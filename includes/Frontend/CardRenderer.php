@@ -1,0 +1,442 @@
+<?php
+/**
+ * EventTop & EventCard Renderer for EventFlow Pro.
+ *
+ * Dynamically renders EventTop and EventCard blocks following the order and
+ * visibility configured in EventFlow Pro > Diseñador Card, with full theme
+ * override support via templates/event-card.php.
+ *
+ * @package EventFlowPro\Frontend
+ */
+
+declare(strict_types=1);
+
+namespace EventFlowPro\Frontend;
+
+use EventFlowPro\Core\Options;
+use EventFlowPro\Core\Translator;
+use EventFlowPro\Plugin;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+final class CardRenderer {
+
+	/**
+	 * Render a full event item (EventTop + expandable EventCard).
+	 *
+	 * @param array<string, mixed> $event Hydrated event data from EventQuery::hydrate().
+	 * @param array<string, mixed> $ctx   Calendar context (lang, interaction, etc.).
+	 */
+	public static function render_item( array $event, array $ctx = array() ): string {
+		$plugin      = Plugin::instance();
+		$lang        = (string) ( $ctx['lang'] ?? 'L1' );
+		$global_int  = (string) $plugin->options()->get( 'default_interaction', 'accordion' );
+		$interaction = 'default' !== (string) ( $event['interaction'] ?? 'default' )
+			? (string) $event['interaction']
+			: ( ! empty( $ctx['interaction'] ) ? (string) $ctx['interaction'] : $global_int );
+
+		$designer = self::get_designer_layout();
+
+		$template = $plugin->locate_template( 'event-card.php' );
+		if ( '' !== $template ) {
+			ob_start();
+			include $template;
+			return (string) ob_get_clean();
+		}
+
+		return self::render_default_markup( $event, $designer, $interaction, $lang );
+	}
+
+	/**
+	 * Render only the EventCard body (used by Lightbox/Modal AJAX endpoint).
+	 *
+	 * @param array<string, mixed> $event Hydrated event array.
+	 * @param string               $lang  Language slot.
+	 */
+	public static function render_card_body( array $event, string $lang = 'L1' ): string {
+		$designer = self::get_designer_layout();
+		ob_start();
+		foreach ( $designer['eventcard'] as $block ) {
+			if ( empty( $block['enabled'] ) ) {
+				continue;
+			}
+			self::render_card_block( (string) $block['id'], $event, $lang );
+		}
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Retrieve saved EventTop/EventCard designer layout merged with defaults.
+	 *
+	 * @return array<string, array<int, array<string, mixed>>>
+	 */
+	public static function get_designer_layout(): array {
+		$stored   = get_option( Options::DESIGNER_OPTION, array() );
+		$defaults = Options::default_designer();
+
+		return array(
+			'eventtop'  => ! empty( $stored['eventtop'] ) && is_array( $stored['eventtop'] ) ? $stored['eventtop'] : $defaults['eventtop'],
+			'eventcard' => ! empty( $stored['eventcard'] ) && is_array( $stored['eventcard'] ) ? $stored['eventcard'] : $defaults['eventcard'],
+		);
+	}
+
+	/**
+	 * Default EventTop + EventCard markup.
+	 */
+	public static function render_default_markup( array $event, array $designer, string $interaction, string $lang ): string {
+		$inst     = $event['instance'];
+		$day_num  = gmdate( 'd', (int) $inst['start_ts'] );
+		$mon_abbr = strtoupper( wp_date( 'M', (int) $inst['start_ts'] ) );
+		$color    = (string) $event['color'];
+
+		$href = '';
+		if ( 'single' === $interaction ) {
+			$href = (string) $event['permalink'];
+		} elseif ( 'external' === $interaction && ! empty( $event['external_url'] ) ) {
+			$href = (string) $event['external_url'];
+		}
+
+		ob_start();
+		?>
+		<article class="efp-event-item <?php echo ! empty( $event['featured'] ) ? 'is-featured' : ''; ?> efp-status-<?php echo esc_attr( (string) $event['status'] ); ?>"
+			data-event-id="<?php echo esc_attr( (string) $event['id'] ); ?>"
+			data-interaction="<?php echo esc_attr( $interaction ); ?>"
+			data-lang="<?php echo esc_attr( $lang ); ?>"
+			style="--efp-event-color: <?php echo esc_attr( $color ); ?>;">
+
+			<?php if ( '' !== $href ) : ?>
+				<a class="efp-eventtop" href="<?php echo esc_url( $href ); ?>" <?php echo 'external' === $interaction ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
+			<?php else : ?>
+				<div class="efp-eventtop" role="button" tabindex="0" aria-expanded="false">
+			<?php endif; ?>
+
+				<?php
+				foreach ( $designer['eventtop'] as $block ) {
+					if ( empty( $block['enabled'] ) ) {
+						continue;
+					}
+					self::render_top_block( (string) $block['id'], $event, $day_num, $mon_abbr, $lang );
+				}
+				do_action( 'efp_eventtop_actions', $event, $lang );
+				?>
+
+				<span class="efp-eventtop-chevron" aria-hidden="true">&#8250;</span>
+
+			<?php echo '' !== $href ? '</a>' : '</div>'; ?>
+
+			<?php if ( 'accordion' === $interaction ) : ?>
+				<div class="efp-eventcard" hidden>
+					<div class="efp-eventcard-inner">
+						<?php echo self::render_card_body( $event, $lang ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					</div>
+				</div>
+			<?php endif; ?>
+		</article>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Render individual EventTop block.
+	 */
+	private static function render_top_block( string $block_id, array $event, string $day_num, string $mon_abbr, string $lang ): void {
+		$inst = $event['instance'];
+		switch ( $block_id ) {
+			case 'date_badge':
+				?>
+				<div class="efp-date-badge">
+					<span class="efp-date-day"><?php echo esc_html( $day_num ); ?></span>
+					<span class="efp-date-mon"><?php echo esc_html( $mon_abbr ); ?></span>
+				</div>
+				<?php
+				break;
+
+			case 'title':
+				?>
+				<div class="efp-top-title-group">
+					<h3 class="efp-event-title"><?php echo esc_html( (string) $event['title'] ); ?></h3>
+					<?php if ( ! empty( $event['subtitle'] ) ) : ?>
+						<p class="efp-event-subtitle"><?php echo esc_html( (string) $event['subtitle'] ); ?></p>
+					<?php endif; ?>
+				</div>
+				<?php
+				break;
+
+			case 'status_pill':
+				if ( 'scheduled' !== $event['status'] || ! empty( $event['featured'] ) ) {
+					echo '<div class="efp-top-pills">';
+					if ( ! empty( $event['featured'] ) ) {
+						echo '<span class="efp-pill-badge efp-pill-featured">' . esc_html( Translator::t( 'featured', 'Destacado', $lang ) ) . '</span>';
+					}
+					if ( 'scheduled' !== $event['status'] ) {
+						echo '<span class="efp-pill-badge efp-pill-status-' . esc_attr( (string) $event['status'] ) . '">' . esc_html( Translator::t( 'status_' . $event['status'], ucfirst( (string) $event['status'] ), $lang ) ) . '</span>';
+					}
+					echo '</div>';
+				}
+				break;
+
+			case 'time_meta':
+				$time_text = 'all_day' === $inst['duration_mode']
+					? Translator::t( 'all_day', 'Todo el día', $lang )
+					: $inst['start_time'] . ' – ' . $inst['end_time'];
+				echo '<div class="efp-top-meta efp-meta-time"><span>&#128339; ' . esc_html( $time_text ) . '</span> <small>(' . esc_html( (string) $inst['timezone'] ) . ')</small></div>';
+				break;
+
+			case 'location_meta':
+				if ( 'online' === $event['attendance_mode'] ) {
+					echo '<div class="efp-top-meta efp-meta-location">&#127760; ' . esc_html( Translator::t( 'virtual_event', 'Evento Virtual', $lang ) ) . '</div>';
+				} elseif ( ! empty( $event['location']['name'] ) ) {
+					echo '<div class="efp-top-meta efp-meta-location">&#128205; ' . esc_html( (string) $event['location']['name'] ) . '</div>';
+				}
+				break;
+
+			case 'categories':
+				if ( ! empty( $event['categories'] ) ) {
+					echo '<div class="efp-top-cats">';
+					foreach ( $event['categories'] as $cat ) {
+						printf(
+							'<span class="efp-cat-tag" style="--efp-cat-color:%1$s;">%2$s</span>',
+							esc_attr( (string) $cat['color'] ),
+							esc_html( (string) $cat['name'] )
+						);
+					}
+					echo '</div>';
+				}
+				break;
+
+			case 'organizer_meta':
+				if ( ! empty( $event['organizers'] ) ) {
+					$names = wp_list_pluck( $event['organizers'], 'name' );
+					echo '<div class="efp-top-meta efp-meta-org">&#128100; ' . esc_html( implode( ', ', $names ) ) . '</div>';
+				}
+				break;
+		}
+	}
+
+	/**
+	 * Render individual EventCard block.
+	 */
+	private static function render_card_block( string $block_id, array $event, string $lang ): void {
+		$inst = $event['instance'];
+		switch ( $block_id ) {
+			case 'featured_image':
+				if ( ! empty( $event['thumbnail'] ) ) {
+					printf(
+						'<div class="efp-card-media"><img src="%1$s" alt="%2$s" loading="lazy" /></div>',
+						esc_url( (string) $event['thumbnail'] ),
+						esc_attr( (string) $event['title'] )
+					);
+				}
+				break;
+
+			case 'description':
+				if ( ! empty( $event['content'] ) ) {
+					echo '<div class="efp-card-block efp-card-desc">' . wp_kses_post( (string) $event['content'] ) . '</div>';
+				}
+				break;
+
+			case 'datetime_tz':
+				$show_local = (bool) Plugin::instance()->options()->get( 'show_local_timezone_btn', true );
+				?>
+				<div class="efp-card-block efp-card-datetime">
+					<div>
+						<strong><?php echo esc_html( $inst['start_date'] . ' ' . $inst['start_time'] ); ?></strong>
+						&rarr;
+						<strong><?php echo esc_html( $inst['end_date'] . ' ' . $inst['end_time'] ); ?></strong>
+						<span class="efp-tz-tag"><?php echo esc_html( (string) $inst['timezone'] ); ?></span>
+					</div>
+					<?php if ( $show_local ) : ?>
+						<button type="button"
+							class="efp-btn efp-btn-ghost efp-local-tz-btn"
+							data-start-iso="<?php echo esc_attr( (string) $inst['start_iso'] ); ?>"
+							data-end-iso="<?php echo esc_attr( (string) $inst['end_iso'] ); ?>"
+							data-label="<?php echo esc_attr( Translator::t( 'your_local_time', 'Tu hora local:', $lang ) ); ?>">
+							&#127757; <?php echo esc_html( Translator::t( 'view_local_time', 'Ver en mi hora local', $lang ) ); ?>
+						</button>
+						<div class="efp-local-tz-output" hidden></div>
+					<?php endif; ?>
+				</div>
+				<?php
+				break;
+
+			case 'virtual_access':
+				if ( in_array( $event['attendance_mode'], array( 'online', 'hybrid' ), true ) && ! empty( $event['virtual_url'] ) ) {
+					$can_view = self::can_view_virtual_access( $event );
+					echo '<div class="efp-card-block efp-card-virtual">';
+					echo '<h4>&#127909; ' . esc_html( 'hybrid' === $event['attendance_mode'] ? Translator::t( 'hybrid_event', 'Evento Híbrido', $lang ) : Translator::t( 'virtual_event', 'Evento Virtual', $lang ) ) . ' (' . esc_html( strtoupper( (string) $event['virtual_platform'] ) ) . ')</h4>';
+					if ( $can_view ) {
+						printf(
+							'<a href="%1$s" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-primary">%2$s</a>',
+							esc_url( (string) $event['virtual_url'] ),
+							esc_html( Translator::t( 'join_virtual', 'Unirse al evento virtual', $lang ) )
+						);
+						if ( ! empty( $event['virtual_passcode'] ) ) {
+							echo ' <span class="efp-passcode">Passcode: <code>' . esc_html( (string) $event['virtual_passcode'] ) . '</code></span>';
+						}
+					} else {
+						echo '<p class="efp-locked-msg">' . esc_html( Translator::t( 'virtual_locked', 'Regístrate o adquiere tu entrada para acceder al enlace virtual.', $lang ) ) . '</p>';
+					}
+					echo '</div>';
+				}
+				break;
+
+			case 'location_map':
+				if ( ! empty( $event['location'] ) ) {
+					$loc = $event['location'];
+					echo '<div class="efp-card-block efp-card-location">';
+					echo '<h4>&#128205; ' . esc_html( Translator::t( 'location_heading', 'Ubicación', $lang ) ) . '</h4>';
+					echo '<p><strong>' . esc_html( (string) $loc['name'] ) . '</strong>';
+					if ( ! empty( $loc['address'] ) ) {
+						echo '<br>' . esc_html( (string) $loc['address'] );
+					}
+					echo '</p>';
+					if ( '' !== $loc['lat'] && '' !== $loc['lng'] ) {
+						printf(
+							'<div class="efp-mini-map" data-lat="%1$s" data-lng="%2$s" data-title="%3$s"></div>',
+							esc_attr( (string) $loc['lat'] ),
+							esc_attr( (string) $loc['lng'] ),
+							esc_attr( (string) $loc['name'] )
+						);
+					}
+					echo '</div>';
+				}
+				break;
+
+			case 'organizer':
+				if ( ! empty( $event['organizers'] ) ) {
+					echo '<div class="efp-card-block efp-card-organizers">';
+					echo '<h4>' . esc_html( Translator::t( 'organizer_heading', 'Organizado por', $lang ) ) . '</h4>';
+					echo '<div class="efp-org-list">';
+					foreach ( $event['organizers'] as $org ) {
+						echo '<div class="efp-org-item">';
+						if ( ! empty( $org['avatar'] ) ) {
+							echo '<img src="' . esc_url( (string) $org['avatar'] ) . '" alt="' . esc_attr( (string) $org['name'] ) . '" class="efp-org-avatar" />';
+						}
+						echo '<div><strong>' . esc_html( (string) $org['name'] ) . '</strong>';
+						if ( ! empty( $org['email'] ) ) {
+							echo '<br><a href="mailto:' . esc_attr( (string) $org['email'] ) . '">' . esc_html( (string) $org['email'] ) . '</a>';
+						}
+						if ( ! empty( $org['phone'] ) ) {
+							echo ' &middot; ' . esc_html( (string) $org['phone'] );
+						}
+						echo '</div></div>';
+					}
+					echo '</div></div>';
+				}
+				break;
+
+			case 'highlights_health':
+				if ( ! empty( $event['highlights'] ) || ! empty( $event['health_notes'] ) ) {
+					echo '<div class="efp-card-block efp-card-highlights">';
+					if ( ! empty( $event['highlights'] ) ) {
+						echo '<div class="efp-highlight-chips">';
+						foreach ( $event['highlights'] as $h ) {
+							echo '<span class="efp-highlight-chip">&#10003; ' . esc_html( ucfirst( str_replace( '_', ' ', (string) $h ) ) ) . '</span>';
+						}
+						echo '</div>';
+					}
+					if ( ! empty( $event['health_notes'] ) ) {
+						echo '<p class="efp-health-note">' . esc_html( (string) $event['health_notes'] ) . '</p>';
+					}
+					echo '</div>';
+				}
+				break;
+
+			case 'faqs':
+				if ( ! empty( $event['faqs'] ) ) {
+					echo '<div class="efp-card-block efp-card-faqs">';
+					echo '<h4>' . esc_html( Translator::t( 'faqs_heading', 'Preguntas frecuentes', $lang ) ) . '</h4>';
+					foreach ( $event['faqs'] as $faq ) {
+						echo '<details class="efp-faq-item"><summary>' . esc_html( (string) $faq['q'] ) . '</summary><p>' . esc_html( (string) $faq['a'] ) . '</p></details>';
+					}
+					echo '</div>';
+				}
+				break;
+
+			case 'calendar_export':
+				echo '<div class="efp-card-block efp-card-exports">';
+				if ( ! empty( $event['gcal_url'] ) ) {
+					printf(
+						'<a href="%1$s" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-outline">%2$s</a>',
+						esc_url( (string) $event['gcal_url'] ),
+						esc_html( Translator::t( 'add_google_calendar', 'Añadir a Google Calendar', $lang ) )
+					);
+				}
+				if ( ! empty( $event['ics_url'] ) ) {
+					printf(
+						'<a href="%1$s" class="efp-btn efp-btn-outline">%2$s</a>',
+						esc_url( (string) $event['ics_url'] ),
+						esc_html( Translator::t( 'download_ics', 'Descargar ICS', $lang ) )
+					);
+				}
+				echo '</div>';
+				break;
+
+			case 'related_events':
+				if ( ! empty( $event['related_ids'] ) ) {
+					echo '<div class="efp-card-block efp-card-related">';
+					echo '<h4>' . esc_html( Translator::t( 'related_heading', 'Eventos relacionados', $lang ) ) . '</h4><ul>';
+					foreach ( $event['related_ids'] as $rid ) {
+						$rpost = get_post( (int) $rid );
+						if ( $rpost && 'publish' === $rpost->post_status ) {
+							echo '<li><a href="' . esc_url( (string) get_permalink( $rpost->ID ) ) . '">' . esc_html( get_the_title( $rpost->ID ) ) . '</a></li>';
+						}
+					}
+					echo '</ul></div>';
+				}
+				break;
+
+			default:
+				/**
+				 * Dynamic hook for modular EventCard blocks:
+				 * - efp_eventcard_block_speakers_schedule
+				 * - efp_eventcard_block_tickets_rsvp
+				 * - efp_eventcard_block_gallery
+				 */
+				do_action( 'efp_eventcard_block_' . $block_id, $event, $lang );
+				break;
+		}
+	}
+
+	/**
+	 * Evaluate access control for virtual meeting links.
+	 */
+	private static function can_view_virtual_access( array $event ): bool {
+		$policy = (string) ( $event['virtual_access'] ?? 'public' );
+		if ( 'public' === $policy ) {
+			return true;
+		}
+
+		if ( ! is_user_logged_in() ) {
+			return false;
+		}
+
+		if ( 'registered' === $policy || current_user_can( 'edit_posts' ) ) {
+			return true;
+		}
+
+		// ticket_or_rsvp: check custom tables for active ticket or confirmed RSVP.
+		global $wpdb;
+		$user_id  = get_current_user_id();
+		$event_id = (int) $event['id'];
+		$t_table  = \EventFlowPro\Core\Schema::table( 'tickets' );
+		$r_table  = \EventFlowPro\Core\Schema::table( 'rsvps' );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$has_ticket = (int) $wpdb->get_var(
+			$wpdb->prepare( "SELECT COUNT(*) FROM `{$t_table}` WHERE event_id = %d AND user_id = %d AND status = 'active'", $event_id, $user_id )
+		);
+		if ( $has_ticket > 0 ) {
+			return true;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$has_rsvp = (int) $wpdb->get_var(
+			$wpdb->prepare( "SELECT COUNT(*) FROM `{$r_table}` WHERE event_id = %d AND user_id = %d AND rsvp_status = 'yes'", $event_id, $user_id )
+		);
+
+		return $has_rsvp > 0;
+	}
+}

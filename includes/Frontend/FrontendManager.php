@@ -1,0 +1,470 @@
+<?php
+/**
+ * Frontend Engine: Shortcode [eventflow_calendar], Gutenberg Block,
+ * AJAX Pagination/Filters/Modal, Asset Enqueue & View Dispatcher.
+ *
+ * @package EventFlowPro\Frontend
+ */
+
+declare(strict_types=1);
+
+namespace EventFlowPro\Frontend;
+
+use EventFlowPro\Core\PostTypes;
+use EventFlowPro\Core\Translator;
+use EventFlowPro\Plugin;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+final class FrontendManager {
+
+	private Plugin $plugin;
+
+	public function __construct( Plugin $plugin ) {
+		$this->plugin = $plugin;
+	}
+
+	/**
+	 * Register shortcodes, Gutenberg block, AJAX endpoints, and assets.
+	 */
+	public function register(): void {
+		add_shortcode( 'eventflow_calendar', array( $this, 'render_shortcode' ) );
+		add_action( 'init', array( $this, 'register_gutenberg_block' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
+		add_filter( 'the_content', array( $this, 'enhance_single_event_content' ) );
+
+		// Public & logged-in AJAX endpoints.
+		add_action( 'wp_ajax_efp_load_calendar', array( $this, 'ajax_load_calendar' ) );
+		add_action( 'wp_ajax_nopriv_efp_load_calendar', array( $this, 'ajax_load_calendar' ) );
+
+		add_action( 'wp_ajax_efp_get_event_modal', array( $this, 'ajax_get_event_modal' ) );
+		add_action( 'wp_ajax_nopriv_efp_get_event_modal', array( $this, 'ajax_get_event_modal' ) );
+	}
+
+	/**
+	 * Register frontend styles & scripts (loaded on demand when calendar or single event renders).
+	 */
+	public function register_assets(): void {
+		wp_register_style(
+			'efp-leaflet',
+			'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+			array(),
+			'1.9.4'
+		);
+
+		wp_register_script(
+			'efp-leaflet',
+			'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+			array(),
+			'1.9.4',
+			true
+		);
+
+		wp_register_style(
+			'efp-frontend',
+			EFP_PLUGIN_URL . 'assets/css/frontend.css',
+			array(),
+			EFP_VERSION
+		);
+
+		wp_register_script(
+			'efp-frontend',
+			EFP_PLUGIN_URL . 'assets/js/frontend.js',
+			array(),
+			EFP_VERSION,
+			true
+		);
+
+		$settings = $this->plugin->options()->all();
+		$inline_css = sprintf(
+			':root{--efp-primary:%1$s;--efp-secondary:%2$s;--efp-grad-start:%3$s;--efp-grad-end:%4$s;}%5$s',
+			esc_attr( (string) $settings['primary_color'] ),
+			esc_attr( (string) $settings['secondary_color'] ),
+			esc_attr( (string) $settings['accent_gradient_start'] ),
+			esc_attr( (string) $settings['accent_gradient_end'] ),
+			(string) $settings['custom_css']
+		);
+		wp_add_inline_style( 'efp-frontend', $inline_css );
+
+		wp_localize_script(
+			'efp-frontend',
+			'efpFront',
+			array(
+				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
+				'nonce'       => wp_create_nonce( 'efp_front_nonce' ),
+				'mapProvider' => (string) $settings['map_provider'],
+				'googleKey'   => (string) $settings['google_maps_api_key'],
+			)
+		);
+	}
+
+	/**
+	 * Enqueue frontend assets (including Leaflet when map view or mini-maps are used).
+	 */
+	public function enqueue_frontend_assets( bool $needs_map = true ): void {
+		wp_enqueue_style( 'efp-frontend' );
+		wp_enqueue_script( 'efp-frontend' );
+
+		if ( $needs_map && 'osm' === (string) $this->plugin->options()->get( 'map_provider', 'osm' ) ) {
+			wp_enqueue_style( 'efp-leaflet' );
+			wp_enqueue_script( 'efp-leaflet' );
+		}
+	}
+
+	/**
+	 * Register native Gutenberg block `eventflow-pro/calendar`.
+	 */
+	public function register_gutenberg_block(): void {
+		if ( ! function_exists( 'register_block_type' ) ) {
+			return;
+		}
+
+		wp_register_script(
+			'efp-gutenberg-block',
+			EFP_PLUGIN_URL . 'assets/js/gutenberg-block.js',
+			array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n' ),
+			EFP_VERSION,
+			true
+		);
+
+		register_block_type(
+			'eventflow-pro/calendar',
+			array(
+				'editor_script'   => 'efp-gutenberg-block',
+				'render_callback' => array( $this, 'render_shortcode' ),
+				'attributes'      => array(
+					'view'          => array( 'type' => 'string', 'default' => 'list' ),
+					'category'      => array( 'type' => 'string', 'default' => '' ),
+					'location'      => array( 'type' => 'string', 'default' => '' ),
+					'organizer'     => array( 'type' => 'string', 'default' => '' ),
+					'lang'          => array( 'type' => 'string', 'default' => 'L1' ),
+					'limit'         => array( 'type' => 'number', 'default' => 10 ),
+					'filters'       => array( 'type' => 'string', 'default' => 'yes' ),
+					'featured_only' => array( 'type' => 'string', 'default' => 'no' ),
+					'hide_past'     => array( 'type' => 'string', 'default' => 'no' ),
+					'members_only'  => array( 'type' => 'string', 'default' => 'no' ),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Render [eventflow_calendar] shortcode or Gutenberg block.
+	 *
+	 * @param array<string, mixed>|string $atts Shortcode attributes.
+	 */
+	public function render_shortcode( array|string $atts = array() ): string {
+		$atts = shortcode_atts(
+			array(
+				'view'          => 'list',
+				'category'      => '',
+				'location'      => '',
+				'organizer'     => '',
+				'lang'          => (string) $this->plugin->options()->get( 'active_language_slot', 'L1' ),
+				'limit'         => 10,
+				'filters'       => 'yes',
+				'featured_only' => 'no',
+				'hide_past'     => 'no',
+				'members_only'  => 'no',
+				'month'         => 0,
+				'year'          => 0,
+				'order'         => 'ASC',
+				'interaction'   => '',
+			),
+			is_array( $atts ) ? $atts : array(),
+			'eventflow_calendar'
+		);
+
+		if ( 'yes' === $atts['members_only'] && ! is_user_logged_in() ) {
+			return '<div class="efp-notice">' . esc_html__( 'Debes iniciar sesión para ver este calendario de eventos.', 'eventflow-pro' ) . '</div>';
+		}
+
+		$this->enqueue_frontend_assets( true );
+
+		$view          = sanitize_key( (string) $atts['view'] );
+		$lang          = sanitize_text_field( (string) $atts['lang'] );
+		$current_month = (int) $atts['month'] > 0 ? (int) $atts['month'] : (int) wp_date( 'n' );
+		$current_year  = (int) $atts['year'] > 0 ? (int) $atts['year'] : (int) wp_date( 'Y' );
+
+		// For calendar grid views (fullcal, daily, weekly, yearly), scope by month/year unless list/tile/slider/map.
+		$month_scoped_views = array( 'fullcal', 'daily', 'weekly' );
+		$query_month        = in_array( $view, $month_scoped_views, true ) ? $current_month : (int) $atts['month'];
+		$query_year         = in_array( $view, array_merge( $month_scoped_views, array( 'yearly' ) ), true ) ? $current_year : (int) $atts['year'];
+
+		$result = EventQuery::query(
+			array(
+				'month'         => $query_month,
+				'year'          => $query_year,
+				'category'      => (string) $atts['category'],
+				'location'      => (string) $atts['location'],
+				'organizer'     => (string) $atts['organizer'],
+				'featured_only' => 'yes' === $atts['featured_only'],
+				'hide_past'     => 'yes' === $atts['hide_past'],
+				'limit'         => 'yearly' === $view || 'fullcal' === $view || 'map' === $view ? 100 : (int) $atts['limit'],
+				'page'          => 1,
+				'order'         => (string) $atts['order'],
+			)
+		);
+
+		$ctx = array(
+			'view'          => $view,
+			'lang'          => $lang,
+			'month'         => $current_month,
+			'year'          => $current_year,
+			'limit'         => (int) $atts['limit'],
+			'category'      => (string) $atts['category'],
+			'location'      => (string) $atts['location'],
+			'organizer'     => (string) $atts['organizer'],
+			'featured_only' => 'yes' === $atts['featured_only'] ? 'yes' : 'no',
+			'hide_past'     => 'yes' === $atts['hide_past'] ? 'yes' : 'no',
+			'order'         => (string) $atts['order'],
+			'interaction'   => (string) $atts['interaction'],
+		);
+
+		$cal_id = 'efp-cal-' . wp_unique_id();
+
+		ob_start();
+		?>
+		<div class="efp-calendar-wrap" id="<?php echo esc_attr( $cal_id ); ?>"
+			data-efp-calendar
+			data-config="<?php echo esc_attr( (string) wp_json_encode( $ctx ) ); ?>">
+
+			<!-- Top Navigation Bar: Month Jumper & View Switcher -->
+			<div class="efp-cal-header">
+				<div class="efp-month-nav">
+					<button type="button" class="efp-nav-btn" data-efp-prev aria-label="<?php esc_attr_e( 'Mes anterior', 'eventflow-pro' ); ?>">&lsaquo;</button>
+					<div class="efp-month-jumper">
+						<select class="efp-jumper-month" aria-label="<?php echo esc_attr( Translator::t( 'month_jumper_label', 'Ir al mes', $lang ) ); ?>">
+							<?php for ( $m = 1; $m <= 12; $m++ ) : ?>
+								<option value="<?php echo esc_attr( (string) $m ); ?>" <?php selected( $current_month, $m ); ?>>
+									<?php echo esc_html( date_i18n( 'F', gmmktime( 0, 0, 0, $m, 1, $current_year ) ) ); ?>
+								</option>
+							<?php endfor; ?>
+						</select>
+						<select class="efp-jumper-year" aria-label="<?php esc_attr_e( 'Año', 'eventflow-pro' ); ?>">
+							<?php for ( $y = $current_year - 2; $y <= $current_year + 3; $y++ ) : ?>
+								<option value="<?php echo esc_attr( (string) $y ); ?>" <?php selected( $current_year, $y ); ?>><?php echo esc_html( (string) $y ); ?></option>
+							<?php endfor; ?>
+						</select>
+					</div>
+					<button type="button" class="efp-nav-btn" data-efp-next aria-label="<?php esc_attr_e( 'Mes siguiente', 'eventflow-pro' ); ?>">&rsaquo;</button>
+					<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm" data-efp-today><?php echo esc_html( Translator::t( 'today', 'Hoy', $lang ) ); ?></button>
+				</div>
+
+				<div class="efp-view-switcher">
+					<?php
+					$available_views = $this->get_available_views();
+					foreach ( $available_views as $v_slug => $v_label ) :
+						?>
+						<button type="button" class="efp-view-btn <?php echo $v_slug === $view ? 'is-active' : ''; ?>" data-efp-view="<?php echo esc_attr( $v_slug ); ?>">
+							<?php echo esc_html( $v_label ); ?>
+						</button>
+					<?php endforeach; ?>
+				</div>
+			</div>
+
+			<?php
+			// Filters Plus bar (hooked by FiltersPlusModule when enabled).
+			if ( 'yes' === $atts['filters'] ) {
+				do_action( 'efp_render_filters_bar', $ctx );
+			}
+			?>
+
+			<!-- Dynamic Calendar Body -->
+			<div class="efp-cal-body" data-efp-body>
+				<?php echo $this->render_view_html( $view, $result['events'], $ctx ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			</div>
+
+			<!-- Load More Pagination -->
+			<div class="efp-cal-footer" data-efp-footer <?php echo ! $result['has_more'] ? 'hidden' : ''; ?>>
+				<button type="button" class="efp-btn efp-btn-outline efp-load-more-btn" data-efp-load-more data-page="1">
+					<?php echo esc_html( Translator::t( 'load_more', 'Cargar más eventos', $lang ) ); ?>
+				</button>
+			</div>
+
+			<!-- Shared Lightbox / Modal Container -->
+			<div class="efp-modal" data-efp-modal hidden role="dialog" aria-modal="true">
+				<div class="efp-modal-backdrop" data-efp-modal-close></div>
+				<div class="efp-modal-dialog">
+					<button type="button" class="efp-modal-close" data-efp-modal-close aria-label="<?php esc_attr_e( 'Cerrar', 'eventflow-pro' ); ?>">&times;</button>
+					<div class="efp-modal-content" data-efp-modal-content></div>
+				</div>
+			</div>
+		</div>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * List enabled calendar views for the view switcher.
+	 *
+	 * @return array<string, string>
+	 */
+	public function get_available_views(): array {
+		$views = array(
+			'list' => __( 'Lista', 'eventflow-pro' ),
+		);
+
+		$map = array(
+			'view_fullcal' => array( 'fullcal', __( 'Mes', 'eventflow-pro' ) ),
+			'view_weekly'  => array( 'weekly', __( 'Semana', 'eventflow-pro' ) ),
+			'view_daily'   => array( 'daily', __( 'Día', 'eventflow-pro' ) ),
+			'view_yearly'  => array( 'yearly', __( 'Año', 'eventflow-pro' ) ),
+			'view_tile'    => array( 'tile', __( 'Tarjetas', 'eventflow-pro' ) ),
+			'view_slider'  => array( 'slider', __( 'Slider', 'eventflow-pro' ) ),
+			'view_map'     => array( 'map', __( 'Mapa', 'eventflow-pro' ) ),
+		);
+
+		foreach ( $map as $module_id => $cfg ) {
+			if ( $this->plugin->modules()->is_enabled( $module_id ) ) {
+				$views[ $cfg[0] ] = $cfg[1];
+			}
+		}
+
+		return $views;
+	}
+
+	/**
+	 * Dispatch view rendering to the appropriate View module or default list renderer.
+	 *
+	 * @param string                          $view   View slug.
+	 * @param array<int, array<string,mixed>> $events Hydrated events.
+	 * @param array<string, mixed>            $ctx    Calendar context.
+	 */
+	public function render_view_html( string $view, array $events, array $ctx ): string {
+		$custom = apply_filters( 'efp_render_calendar_view', '', $view, $events, $ctx );
+		if ( '' !== $custom ) {
+			return (string) $custom;
+		}
+
+		// Default minimalist EventON-style list view.
+		if ( empty( $events ) ) {
+			return '<div class="efp-empty-state">' . esc_html( Translator::t( 'no_events', 'No hay eventos programados para este período.', (string) ( $ctx['lang'] ?? 'L1' ) ) ) . '</div>';
+		}
+
+		$html = '<div class="efp-events-list">';
+		foreach ( $events as $event ) {
+			$html .= CardRenderer::render_item( $event, $ctx );
+		}
+		$html .= '</div>';
+
+		return $html;
+	}
+
+	/**
+	 * AJAX endpoint for dynamic calendar filtering, month jumper, view switching, and Load More.
+	 */
+	public function ajax_load_calendar(): void {
+		check_ajax_referer( 'efp_front_nonce', 'nonce' );
+
+		$view          = isset( $_POST['view'] ) ? sanitize_key( wp_unslash( (string) $_POST['view'] ) ) : 'list';
+		$lang          = isset( $_POST['lang'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['lang'] ) ) : 'L1';
+		$month         = isset( $_POST['month'] ) ? absint( $_POST['month'] ) : 0;
+		$year          = isset( $_POST['year'] ) ? absint( $_POST['year'] ) : 0;
+		$day           = isset( $_POST['day'] ) ? absint( $_POST['day'] ) : 0;
+		$page          = isset( $_POST['page'] ) ? max( 1, absint( $_POST['page'] ) ) : 1;
+		$limit         = isset( $_POST['limit'] ) ? max( 1, min( 100, absint( $_POST['limit'] ) ) ) : 10;
+		$category      = isset( $_POST['category'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['category'] ) ) : '';
+		$location      = isset( $_POST['location'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['location'] ) ) : '';
+		$organizer     = isset( $_POST['organizer'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['organizer'] ) ) : '';
+		$search        = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['search'] ) ) : '';
+		$price_filter  = isset( $_POST['price_filter'] ) ? sanitize_key( wp_unslash( (string) $_POST['price_filter'] ) ) : '';
+		$time_scope    = isset( $_POST['time_scope'] ) ? sanitize_key( wp_unslash( (string) $_POST['time_scope'] ) ) : 'all';
+		$order         = isset( $_POST['order'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['order'] ) ) : 'ASC';
+		$featured_only = isset( $_POST['featured_only'] ) && 'yes' === sanitize_key( wp_unslash( (string) $_POST['featured_only'] ) );
+		$hide_past     = ( isset( $_POST['hide_past'] ) && 'yes' === sanitize_key( wp_unslash( (string) $_POST['hide_past'] ) ) ) || 'upcoming' === $time_scope;
+		$past_only     = 'past' === $time_scope;
+		$interaction   = isset( $_POST['interaction'] ) ? sanitize_key( wp_unslash( (string) $_POST['interaction'] ) ) : '';
+
+		$result = EventQuery::query(
+			array(
+				'month'         => $month,
+				'year'          => $year,
+				'day'           => $day,
+				'category'      => $category,
+				'location'      => $location,
+				'organizer'     => $organizer,
+				'search'        => $search,
+				'price_filter'  => $price_filter,
+				'featured_only' => $featured_only,
+				'hide_past'     => $hide_past,
+				'past_only'     => $past_only,
+				'limit'         => in_array( $view, array( 'fullcal', 'yearly', 'map' ), true ) ? 100 : $limit,
+				'page'          => $page,
+				'order'         => $order,
+			)
+		);
+
+		$ctx = array(
+			'view'        => $view,
+			'lang'        => $lang,
+			'month'       => $month > 0 ? $month : (int) wp_date( 'n' ),
+			'year'        => $year > 0 ? $year : (int) wp_date( 'Y' ),
+			'interaction' => $interaction,
+		);
+
+		$append_mode = ! empty( $_POST['append'] ) && 'list' === $view;
+		if ( $append_mode ) {
+			$html = '';
+			foreach ( $result['events'] as $event ) {
+				$html .= CardRenderer::render_item( $event, $ctx );
+			}
+		} else {
+			$html = $this->render_view_html( $view, $result['events'], $ctx );
+		}
+
+		wp_send_json_success(
+			array(
+				'html'     => $html,
+				'total'    => $result['total'],
+				'has_more' => $result['has_more'],
+				'page'     => $result['page'],
+			)
+		);
+	}
+
+	/**
+	 * AJAX endpoint to fetch full EventCard markup for Lightbox/Modal view.
+	 */
+	public function ajax_get_event_modal(): void {
+		check_ajax_referer( 'efp_front_nonce', 'nonce' );
+
+		$event_id = isset( $_POST['event_id'] ) ? absint( $_POST['event_id'] ) : 0;
+		$lang     = isset( $_POST['lang'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['lang'] ) ) : 'L1';
+
+		$post = get_post( $event_id );
+		if ( ! $post || PostTypes::CPT !== $post->post_type || 'publish' !== $post->post_status ) {
+			wp_send_json_error( array( 'message' => __( 'Evento no encontrado.', 'eventflow-pro' ) ), 404 );
+		}
+
+		$event = EventQuery::hydrate( $post );
+		$html  = '<div class="efp-modal-header" style="--efp-event-color:' . esc_attr( (string) $event['color'] ) . ';">'
+			. '<h2>' . esc_html( (string) $event['title'] ) . '</h2>'
+			. ( ! empty( $event['subtitle'] ) ? '<p>' . esc_html( (string) $event['subtitle'] ) . '</p>' : '' )
+			. '</div><div class="efp-eventcard-inner">' . CardRenderer::render_card_body( $event, $lang ) . '</div>';
+
+		wp_send_json_success( array( 'html' => $html ) );
+	}
+
+	/**
+	 * Append structured EventCard blocks automatically on single `efp_event` pages.
+	 */
+	public function enhance_single_event_content( string $content ): string {
+		if ( ! is_singular( PostTypes::CPT ) || ! in_the_loop() || ! is_main_query() ) {
+			return $content;
+		}
+
+		$post = get_post();
+		if ( ! $post instanceof \WP_Post ) {
+			return $content;
+		}
+
+		$this->enqueue_frontend_assets( true );
+		$event = EventQuery::hydrate( $post );
+		$lang  = (string) $this->plugin->options()->get( 'active_language_slot', 'L1' );
+
+		return '<div class="efp-single-event-wrap">' . CardRenderer::render_card_body( $event, $lang ) . '</div>';
+	}
+}
