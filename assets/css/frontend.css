@@ -15,7 +15,8 @@
 .efp-calendar-wrap {
 	font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 	color: var(--efp-text);
-	max-width: 1120px;
+	width: 100%;
+	max-width: 1380px;
 	margin: 0 auto 2rem;
 }
 
@@ -1394,3 +1395,284 @@
 		grid-template-columns: 1fr;
 	}
 }
+
+/* ==========================================================================
+   EventFlow Pro v1.3.0 — Wider Layout, Auto-Contrast List, EventON Filters,
+   Visual Logos (Organizers & Sponsors), FINALIZADO Badge & Past Toggle
+   ========================================================================== */
+
+.efp-modal-shell {
+	max-width: 860px;
+}
+
+.efp-event-item {
+	background: var(--efp-list-card-bg, var(--efp-surface));
+}
+
+/* Automatic light text contrast when list background is dark */
+.efp-event-item.is-dark-bg {
+	color: #ffffff;
+	border-color: rgba(255, 255, 255, 0.16);
+}
+
+.efp-event-item.is-dark-bg .efp-eventtop,
+.efp-event-item.is-dark-bg .efp-title,
+.efp-event-item.is-dark-bg .efp-date-day,
+.efp-event-item.is-dark-bg .efp-top-meta {
+	color: #ffffff;
+}
+
+.efp-event-item.is-dark-bg .efp-subtitle,
+.efp-event-item.is-dark-bg .efp-date-month,
+.efp-event-item.is-dark-bg .efp-date-year,
+.efp-event-item.is-dark-bg .efp-top-meta span {
+	color: #e2e8f0;
+}
+
+.efp-event-item.is-dark-bg .efp-date-badge {
+	background: rgba(255, 255, 255, 0.14);
+	border-color: rgba(255, 255, 255, 0.25);
+}
+
+.efp-event-item.is-dark-bg .efp-chevron {
+	background: rgba(255, 255, 255, 0.15);
+	color: #ffffff;
+}
+
+.efp-event-item.is-dark-bg .efp-eventcard {
+	background: #ffffff;
+	color: var(--efp-text);
+	border-top-color: rgba(255, 255, 255, 0.18);
+}
+
+/* Date Badge with Day / Month / Year */
+.efp-date-year {
+	display: block;
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	color: var(--efp-muted);
+	margin-top: 1px;
+}
+
+/* FINALIZADO & Past Events Toggle */
+.efp-pill-finished {
+	background: #dc2626 !important;
+	color: #ffffff !important;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.efp-past-toggle-btn.is-active {
+	background: #0f172a;
+	color: #ffffff;
+	border-color: #0f172a;
+}
+
+/* Visual Logo Grids for Organizers & Sponsors */
+.efp-logos-grid {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin-top: 6px;
+}
+
+.efp-logo-tile {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 8px 14px;
+	min-width: 96px;
+	min-height: 54px;
+	background: #ffffff;
+	border: 1px solid var(--efp-border);
+	border-radius: 12px;
+	text-decoration: none;
+	transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.efp-logo-tile:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+	border-color: var(--efp-primary);
+}
+
+.efp-brand-logo-img {
+	max-height: 44px;
+	max-width: 140px;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+	display: block;
+}
+
+.efp-logo-fallback {
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--efp-text);
+}
+
+.efp-top-mini-logos {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	vertical-align: middle;
+}
+
+.efp-top-mini-logo {
+	height: 22px;
+	max-width: 68px;
+	width: auto;
+	object-fit: contain;
+	background: #ffffff;
+	padding: 2px 4px;
+	border-radius: 5px;
+	border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+/* EventON-Style Aesthetic Filters Bar */
+.efp-filters-evo {
+	background: var(--efp-surface);
+	border: 1px solid var(--efp-border);
+	border-radius: 16px;
+	padding: 14px 16px;
+	box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+	gap: 12px;
+}
+
+.efp-filters-toprow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+
+.efp-search-field {
+	position: relative;
+	flex: 1 1 260px;
+	display: flex;
+	align-items: center;
+}
+
+.efp-search-icon {
+	position: absolute;
+	left: 12px;
+	color: var(--efp-muted);
+	display: inline-flex;
+	pointer-events: none;
+}
+
+.efp-filters-evo .efp-filter-search {
+	padding: 10px 14px 10px 36px;
+	border-radius: 999px;
+	border: 1px solid #e2e8f0;
+	background: #f8fafc;
+	font-size: 14px;
+	transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.efp-filters-evo .efp-filter-search:focus {
+	outline: none;
+	background: #ffffff;
+	border-color: var(--efp-primary);
+	box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.efp-evo-filter-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 9px 16px;
+	border-radius: 999px;
+	border: 1px solid var(--efp-border);
+	background: #f8fafc;
+	color: var(--efp-text);
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: all 0.15s ease;
+}
+
+.efp-evo-filter-toggle:hover,
+.efp-evo-filter-toggle.is-open {
+	background: var(--efp-primary);
+	border-color: var(--efp-primary);
+	color: #ffffff;
+}
+
+.efp-filters-drawer {
+	padding-top: 12px;
+	border-top: 1px dashed var(--efp-border);
+}
+
+.efp-filters-drawer[hidden] {
+	display: none;
+}
+
+.efp-filter-chip-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.efp-filter-chip-label {
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: var(--efp-muted);
+}
+
+.efp-filters-evo .efp-filter-select {
+	padding: 9px 12px;
+	border-radius: 10px;
+	border: 1px solid #e2e8f0;
+	background: #f8fafc;
+	color: var(--efp-text);
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.efp-filters-evo .efp-filter-select:focus {
+	outline: none;
+	background: #ffffff;
+	border-color: var(--efp-primary);
+}
+
+.efp-color-filter-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.efp-color-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 12px;
+	border-radius: 999px;
+	border: 1px solid var(--efp-border);
+	background: #ffffff;
+	color: var(--efp-text);
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: all 0.15s ease;
+}
+
+.efp-color-pill:hover,
+.efp-color-pill.is-active {
+	border-color: var(--efp-primary);
+	background: rgba(37, 99, 235, 0.08);
+	color: var(--efp-primary);
+}
+
+.efp-color-dot {
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	display: inline-block;
+}
+

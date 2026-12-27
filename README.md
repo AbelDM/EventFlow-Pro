@@ -2,13 +2,32 @@
 
 **EventFlow Pro** es una plataforma empresarial de gestión de eventos para WordPress diseñada con arquitectura modular (**Core + 27 Módulos activables**), PSR-4, PHP 8.2+ y experiencia visual minimalista, moderna y Mobile-First, con paridad funcional completa respecto a **EventON 5.1.3** y su ecosistema de addons.
 
-- **Versión actual:** `1.2.0`
+- **Versión actual:** `1.3.0`
 - **Requisitos:** WordPress `6.4+`, PHP `8.2+`
 - **Autor:** Abel Daza
 - **Soporte directo por WhatsApp:** [+51 994 447 715](https://wa.me/51994447715)
 - **Repositorio oficial:** https://github.com/AbelDM/EventFlow-Pro
 
 ---
+
+## Novedades de la versión 1.3.0
+
+- **Logos de Organizadores y Sponsors desde Medios (Visuales, no texto):**
+  - Al agregar o editar un **Organizador** o **Proveedor/Sponsor**, ahora puedes subir o elegir su logo directamente desde la **Librería de Medios de WordPress** (`wp.media`) con vista previa en tiempo real.
+  - Al crear/editar un evento, nueva pestaña **"Organizadores y Sponsors"** para cargar logos de organizadores y patrocinadores específicos del evento.
+  - En los detalles visuales de cada evento (EventCard y EventTop) los organizadores y sponsors se muestran como **cuadrículas visuales de logos** clicables en lugar de texto plano.
+- **Eventos Sucediendo Ahora (`happening_now="yes"`):** Nueva opción en el **Generador Interactivo de Shortcodes** y en **WPBakery Page Builder** para mostrar exclusivamente los eventos activos en el día y hora actuales.
+- **Filtros Estéticos estilo EventON + Visibilidad Configurable:**
+  - Barra de filtros rediseñada con buscador estilizado, botón desplegable de filtros avanzados y píldoras de color por categoría.
+  - Nueva sección en **EventFlow Pro > Ajustes > General y Apariencia > Filtros Visibles en el Calendario** para elegir individualmente qué filtros se muestran u ocultan (Buscador, Categoría, Ubicación, Organizador, Precio, Rango Temporal, Orden y Píldoras de color).
+- **Vista de Lista con Imagen Destacada y Fondo con Contraste Automático:**
+  - Muestra la imagen destacada del evento en la vista de lista (`list_show_featured_image`).
+  - Permite configurar un color de fondo para las tarjetas en lista (o usar el color propio de cada evento) y calcula automáticamente la luminancia para aplicar **texto claro sobre fondos oscuros** y texto oscuro sobre fondos claros.
+- **Etiqueta `FINALIZADO`:** Todo evento cuya fecha/hora configurada ya pasó muestra automáticamente la insignia roja **`FINALIZADO`** en la lista y en el popup/modal.
+- **Vista más ancha:** Contenedor principal ampliado a `1380px` (`width: 100%`) y modal ampliado a `860px` para aprovechar mejor pantallas modernas.
+- **Fechas en orden Día / Mes / Año (`DD/MM/YYYY`):** Unificado en el popup/modal, badges de fecha (con año visible), EventCard, vista individual, slider, mapa y botón de hora local (`Intl.DateTimeFormat`).
+- **Selector de Ubicación en Mapa OpenStreetMap (Leaflet):** Mapa interactivo con **puntero arrastrable**, clic directo para fijar coordenadas, sincronización manual de latitud/longitud y buscador de direcciones integrado mediante **Nominatim (OpenStreetMap)**.
+- **Opción "Ver eventos pasados" (Mes anterior hacia atrás):** Botón dedicado en la barra del calendario y parámetro `past_only="yes"` que filtra estrictamente los eventos finalizados desde el mes anterior hacia atrás (por ejemplo, en Diciembre muestra de Noviembre hacia atrás).
 
 ## Novedades de la versión 1.2.0
 
@@ -40,26 +59,29 @@
 
 ## Ecosistema Modular (27 Módulos Activables)
 
-Activa o desactiva cada módulo desde **EventFlow Pro > Módulos** para mantener el máximo rendimiento:
+Activa o desactiva cada módulo desde **EventFlow Pro > Addons** para mantener el máximo rendimiento:
 
 | Categoría | Módulos incluidos |
 | :--- | :--- |
 | **Vistas Avanzadas (8)** | `FullCal` (mensual), `Daily View`, `Weekly View`, `Yearly View`, `Tile / Grid`, `Event Lists Extended`, `Event Slider`, `Events Map` (Leaflet/OSM y Google Maps con clusters numéricos) |
 | **Ticketing y Check-in (6)** | `Event Tickets` (WooCommerce), `Bookings` (franjas horarias con cupo atómico), `Dynamic Pricing` (Early Bird y descuento por rol), `Seat Map` (asientos con reserva temporal), `PDFer & QR` (tickets PDF 1.4 nativos + email), `Check-ins App` (escáner QR con cámara y manual) |
 | **RSVP y Comunidad (7)** | `RSVP Events`, `RSVP Waitlist`, `RSVP Invitees`, `RSVP Points`, `Action User` (envío frontend con moderación), `Event Wishlist`, `Event Polls` |
-| **Contenido y Productividad (5)** | `Speakers & Schedule`, `Event Photos Plus` (galería Lightbox), `Filters Plus` (búsqueda AJAX + pills de color), `Event Countdown`, `Quickly Editor` (modal en barra superior WP) |
+| **Contenido y Productividad (5)** | `Speakers & Schedule`, `Event Photos Plus` (galería Lightbox), `Filters Plus` (búsqueda AJAX + pills de color + visibilidad configurable), `Event Countdown`, `Quickly Editor` (modal en barra superior WP) |
 | **Inteligencia Artificial (1)** | `AI Assist Multi-API` (títulos, descripciones, FAQs, copy social y traductor IA) |
 
 ---
 
-## Shortcodes y Bloque Gutenberg
+## Shortcodes, Gutenberg y WPBakery
 
 - **Bloque Gutenberg nativo:** `EventFlow Pro Calendar` (`eventflow-pro/calendar`).
+- **WPBakery Page Builder:** 3 elementos nativos en la categoría **EventFlow Pro**.
 - **Calendario principal:**
   ```text
-  [eventflow_calendar view="list" lang="L1" limit="10" filters="yes" orderby="start_ts" order="ASC" hide_past="no" featured_only="no" exclude_ids=""]
+  [eventflow_calendar view="list" lang="L1" limit="10" filters="yes" orderby="start_ts" order="ASC" hide_past="no" featured_only="no" happening_now="no" past_only="no" exclude_ids=""]
   ```
-  Vistas disponibles: `list`, `fullcal`, `weekly`, `daily`, `yearly`, `tile`, `slider`, `map`.
+  - Vistas disponibles: `list`, `fullcal`, `weekly`, `daily`, `yearly`, `tile`, `slider`, `map`.
+  - `happening_now="yes"`: muestra solo eventos sucediendo en el día y hora actuales.
+  - `past_only="yes"`: muestra solo eventos pasados desde el mes anterior hacia atrás.
 - **Contadores dinámicos:**
   ```text
   [eventflow_data type="upcoming_count"]
@@ -77,7 +99,7 @@ Activa o desactiva cada módulo desde **EventFlow Pro > Módulos** para mantener
 ## REST API v1 (Headless / Apps Móviles)
 
 - `GET /wp-json/eventflow/v1/events` — Listado paginado y filtrable.
-- `GET /wp-json/eventflow/v1/events/{id}` — Detalle completo (instancias recurrentes, ubicación, organizadores, ponentes, agenda, FAQs).
+- `GET /wp-json/eventflow/v1/events/{id}` — Detalle completo (instancias recurrentes, ubicación, organizadores, sponsors, ponentes, agenda, FAQs).
 - `POST /wp-json/eventflow/v1/events` — Creación autenticada de eventos.
 - `POST /wp-json/eventflow/v1/rsvp` — Registro RSVP desde apps externas.
 - `POST /wp-json/eventflow/v1/checkin` — Validación y check-in QR autenticado.
@@ -87,7 +109,7 @@ Activa o desactiva cada módulo desde **EventFlow Pro > Módulos** para mantener
 ## Instalación y Actualizaciones Automáticas
 
 1. Descarga el paquete instalable desde:
-   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.1.0.zip
+   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.3.0.zip
 2. Súbelo en **WordPress > Plugins > Añadir nuevo > Subir plugin** y actívalo.
 3. El actualizador integrado (`includes/Core/Updater.php`) consulta automáticamente:
    `https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/info.json`

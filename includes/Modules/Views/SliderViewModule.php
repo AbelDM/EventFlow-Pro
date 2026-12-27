@@ -63,7 +63,7 @@ final class SliderViewModule extends AbstractModule {
 							<?php if ( ! empty( $ev['thumbnail'] ) ) : ?>
 								<img src="<?php echo esc_url( (string) $ev['thumbnail'] ); ?>" alt="<?php echo esc_attr( (string) $ev['title'] ); ?>" loading="lazy" />
 							<?php endif; ?>
-							<span class="efp-slide-date"><?php echo esc_html( (string) $ev['instance']['start_date'] ); ?></span>
+							<span class="efp-slide-date"><?php echo esc_html( (string) ( $ev['instance']['start_date_dmy'] ?? $ev['instance']['start_date'] ) ); ?></span>
 						</div>
 						<div class="efp-slide-body">
 							<h3><?php echo esc_html( (string) $ev['title'] ); ?></h3>

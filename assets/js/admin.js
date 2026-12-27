@@ -353,26 +353,184 @@
 		});
 	}
 
-	// 4. Location Taxonomy Interactive Map Picker (EventON 5.1)
+	// 4. Location Taxonomy Interactive Map Picker (Leaflet / OpenStreetMap + Nominatim)
 	const pickerEl = document.getElementById('efp-loc-map-picker');
 	if (pickerEl && typeof window.L !== 'undefined') {
 		const latInput = document.getElementById('efp_loc_lat');
 		const lngInput = document.getElementById('efp_loc_lng');
+		const addrInput = document.getElementById('efp_loc_address');
+		const searchInput = document.getElementById('efp-loc-map-search');
+		const searchBtn = document.getElementById('efp-loc-map-search-btn');
 		const initLat = parseFloat(pickerEl.dataset.lat || '-12.046374');
 		const initLng = parseFloat(pickerEl.dataset.lng || '-77.042793');
 
-		const map = window.L.map(pickerEl).setView([initLat, initLng], 13);
+		const map = window.L.map(pickerEl).setView([initLat, initLng], 14);
 		window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-			attribution: '&copy; OpenStreetMap',
+			attribution: '&copy; OpenStreetMap contributors',
 		}).addTo(map);
 
-		let marker = window.L.marker([initLat, initLng]).addTo(map);
+		const marker = window.L.marker([initLat, initLng], { draggable: true }).addTo(map);
+
+		function updateCoords(lat, lng) {
+			if (latInput) latInput.value = Number(lat).toFixed(6);
+			if (lngInput) lngInput.value = Number(lng).toFixed(6);
+		}
+
 		map.on('click', (e) => {
-			const lat = e.latlng.lat.toFixed(6);
-			const lng = e.latlng.lng.toFixed(6);
 			marker.setLatLng(e.latlng);
-			if (latInput) latInput.value = lat;
-			if (lngInput) lngInput.value = lng;
+			updateCoords(e.latlng.lat, e.latlng.lng);
+		});
+
+		marker.on('dragend', () => {
+			const pos = marker.getLatLng();
+			updateCoords(pos.lat, pos.lng);
+		});
+
+		[latInput, lngInput].forEach((inp) => {
+			if (!inp) return;
+			inp.addEventListener('change', () => {
+				const lat = parseFloat(latInput ? latInput.value : '');
+				const lng = parseFloat(lngInput ? lngInput.value : '');
+				if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+					marker.setLatLng([lat, lng]);
+					map.setView([lat, lng], map.getZoom());
+				}
+			});
+		});
+
+		async function searchLocationOnMap() {
+			const query = (searchInput ? searchInput.value : '').trim();
+			if (!query) return;
+			if (searchBtn) searchBtn.disabled = true;
+			try {
+				const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(query);
+				const res = await fetch(url, { headers: { Accept: 'application/json' } });
+				const rows = await res.json();
+				if (Array.isArray(rows) && rows.length > 0) {
+					const lat = parseFloat(rows[0].lat);
+					const lng = parseFloat(rows[0].lon);
+					if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+						marker.setLatLng([lat, lng]);
+						map.setView([lat, lng], 16);
+						updateCoords(lat, lng);
+						if (addrInput && !addrInput.value.trim() && rows[0].display_name) {
+							addrInput.value = rows[0].display_name;
+						}
+					}
+				} else {
+					alert('No se encontró esa dirección en OpenStreetMap. Intenta con otra referencia o haz clic en el mapa.');
+				}
+			} catch (err) {
+				alert('No se pudo consultar OpenStreetMap en este momento.');
+			} finally {
+				if (searchBtn) searchBtn.disabled = false;
+			}
+		}
+
+		if (searchBtn) {
+			searchBtn.addEventListener('click', searchLocationOnMap);
+		}
+		if (searchInput) {
+			searchInput.addEventListener('keydown', (e) => {
+				if (e.key === 'Enter') {
+					e.preventDefault();
+					searchLocationOnMap();
+				}
+			});
+		}
+
+		setTimeout(() => map.invalidateSize(), 250);
+	}
+
+	// 5. WordPress Media Library Picker for Taxonomy & Event Logos
+	function openMediaFrame(onSelect) {
+		if (!window.wp || !window.wp.media) {
+			alert('La librería de medios de WordPress no está disponible en esta pantalla.');
+			return;
+		}
+		const frame = window.wp.media({
+			title: 'Seleccionar logo',
+			button: { text: 'Usar este logo' },
+			library: { type: 'image' },
+			multiple: false,
+		});
+		frame.on('select', () => {
+			const attachment = frame.state().get('selection').first();
+			if (attachment) {
+				const json = attachment.toJSON();
+				if (json && json.url) onSelect(json.url);
+			}
+		});
+		frame.open();
+	}
+
+	document.addEventListener('click', (e) => {
+		const taxBtn = e.target.closest('.efp-media-upload-btn');
+		if (taxBtn) {
+			e.preventDefault();
+			const targetSel = taxBtn.dataset.target;
+			const previewSel = taxBtn.dataset.preview;
+			openMediaFrame((url) => {
+				const inp = targetSel ? document.querySelector(targetSel) : null;
+				if (inp) inp.value = url;
+				const preview = previewSel ? document.querySelector(previewSel) : null;
+				if (preview) {
+					preview.innerHTML = '<img src="' + url.replace(/"/g, '&quot;') + '" alt="" style="max-height:56px;max-width:140px;object-fit:contain;border:1px solid #d1d5db;border-radius:6px;padding:4px;background:#fff;" />';
+				}
+			});
+			return;
+		}
+
+		const rowBtn = e.target.closest('.efp-row-media-btn');
+		if (rowBtn) {
+			e.preventDefault();
+			const row = rowBtn.closest('.efp-logo-repeater-row');
+			if (!row) return;
+			openMediaFrame((url) => {
+				const inp = row.querySelector('.efp-logo-url-input');
+				if (inp) inp.value = url;
+				let thumb = row.querySelector('.efp-logo-mini-preview');
+				if (!thumb) {
+					thumb = document.createElement('img');
+					thumb.className = 'efp-logo-mini-preview';
+					thumb.style.cssText = 'height:32px;width:54px;object-fit:contain;border:1px solid #d1d5db;border-radius:4px;background:#fff;padding:2px;';
+					row.insertBefore(thumb, rowBtn);
+				}
+				thumb.src = url;
+			});
+		}
+	});
+
+	// 6. Organizers & Sponsors Logo Repeaters in Event MetaBox
+	function setupLogoRepeater(addBtnId, containerId, fieldName, namePlaceholder) {
+		const addBtn = document.getElementById(addBtnId);
+		const container = document.getElementById(containerId);
+		if (!addBtn || !container) return;
+
+		addBtn.addEventListener('click', () => {
+			const idx = container.querySelectorAll('.efp-logo-repeater-row').length;
+			const row = document.createElement('div');
+			row.className = 'efp-repeater-row efp-logo-repeater-row';
+			row.style.gridTemplateColumns = '1fr 1.3fr auto 1fr auto';
+			row.innerHTML =
+				'<input type="text" name="' + fieldName + '[' + idx + '][name]" placeholder="' + namePlaceholder + '" />' +
+				'<input type="url" class="efp-logo-url-input" name="' + fieldName + '[' + idx + '][logo]" placeholder="URL del logo..." />' +
+				'<button type="button" class="button efp-row-media-btn">Subir logo</button>' +
+				'<input type="url" name="' + fieldName + '[' + idx + '][url]" placeholder="Sitio web (opcional)" />' +
+				'<button type="button" class="button efp-remove-row">&times;</button>';
+			container.appendChild(row);
+		});
+
+		container.addEventListener('click', (e) => {
+			if (e.target.classList.contains('efp-remove-row')) {
+				const row = e.target.closest('.efp-logo-repeater-row');
+				if (row && container.querySelectorAll('.efp-logo-repeater-row').length > 1) {
+					row.remove();
+				}
+			}
 		});
 	}
+
+	setupLogoRepeater('efp-add-org-logo', 'efp-org-logos-repeater', 'efp_event_organizers_logos', 'Nombre del organizador');
+	setupLogoRepeater('efp-add-sponsor-logo', 'efp-sponsor-logos-repeater', 'efp_event_sponsors_logos', 'Nombre del sponsor');
 })();

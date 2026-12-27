@@ -299,8 +299,12 @@ final class PostTypes {
 			<input type="text" name="efp_loc_phone" id="efp_loc_phone" placeholder="+51 1 234 5678" />
 		</div>
 		<div class="form-field">
-			<label><?php esc_html_e( 'Seleccionar ubicación en el mapa (haz clic para capturar Lat/Lng)', 'eventflow-pro' ); ?></label>
-			<div id="efp-loc-map-picker" data-lat="-12.046374" data-lng="-77.042793" style="height:220px;border-radius:8px;border:1px solid #cbd5e1;margin-top:6px;"></div>
+			<label><?php esc_html_e( 'Seleccionar ubicación en el mapa (haz clic o arrastra el puntero)', 'eventflow-pro' ); ?></label>
+			<div style="display:flex;gap:6px;margin-top:6px;">
+				<input type="text" id="efp-loc-map-search" placeholder="<?php esc_attr_e( 'Buscar dirección o lugar en OpenStreetMap...', 'eventflow-pro' ); ?>" />
+				<button type="button" class="button" id="efp-loc-map-search-btn"><?php esc_html_e( 'Buscar', 'eventflow-pro' ); ?></button>
+			</div>
+			<div id="efp-loc-map-picker" data-lat="-12.046374" data-lng="-77.042793" style="height:240px;border-radius:8px;border:1px solid #cbd5e1;margin-top:8px;"></div>
 		</div>
 		<div class="form-field">
 			<label for="efp_loc_lat"><?php esc_html_e( 'Latitud (OSM / Google Maps)', 'eventflow-pro' ); ?></label>
@@ -339,8 +343,15 @@ final class PostTypes {
 			<td><input type="text" name="efp_loc_phone" id="efp_loc_phone" value="<?php echo esc_attr( $phone ); ?>" class="regular-text" /></td>
 		</tr>
 		<tr class="form-field">
-			<th scope="row"><label><?php esc_html_e( 'Seleccionar en mapa', 'eventflow-pro' ); ?></label></th>
-			<td><div id="efp-loc-map-picker" data-lat="<?php echo esc_attr( '' !== $lat ? $lat : '-12.046374' ); ?>" data-lng="<?php echo esc_attr( '' !== $lng ? $lng : '-77.042793' ); ?>" style="height:240px;max-width:520px;border-radius:8px;border:1px solid #cbd5e1;"></div></td>
+			<th scope="row"><label><?php esc_html_e( 'Seleccionar en mapa (Leaflet / OSM)', 'eventflow-pro' ); ?></label></th>
+			<td>
+				<div style="display:flex;gap:6px;max-width:540px;margin-bottom:8px;">
+					<input type="text" id="efp-loc-map-search" placeholder="<?php esc_attr_e( 'Buscar dirección en OpenStreetMap...', 'eventflow-pro' ); ?>" />
+					<button type="button" class="button" id="efp-loc-map-search-btn"><?php esc_html_e( 'Buscar', 'eventflow-pro' ); ?></button>
+				</div>
+				<div id="efp-loc-map-picker" data-lat="<?php echo esc_attr( '' !== $lat ? $lat : '-12.046374' ); ?>" data-lng="<?php echo esc_attr( '' !== $lng ? $lng : '-77.042793' ); ?>" style="height:260px;max-width:540px;border-radius:8px;border:1px solid #cbd5e1;"></div>
+				<p class="description"><?php esc_html_e( 'Haz clic en el mapa o arrastra el puntero azul para actualizar automáticamente Latitud y Longitud.', 'eventflow-pro' ); ?></p>
+			</td>
 		</tr>
 		<tr class="form-field">
 			<th scope="row"><label for="efp_loc_lat"><?php esc_html_e( 'Latitud', 'eventflow-pro' ); ?></label></th>
@@ -382,7 +393,7 @@ final class PostTypes {
 	}
 
 	// -------------------------------------------------------------------------
-	// Term Meta: Event Organizer (Email, Phone, Website, Avatar URL)
+	// Term Meta: Event Organizer (Email, Phone, Website, Logo via WP Media)
 	// -------------------------------------------------------------------------
 
 	public function render_organizer_add_fields(): void {
@@ -401,8 +412,14 @@ final class PostTypes {
 			<input type="url" name="efp_org_website" id="efp_org_website" />
 		</div>
 		<div class="form-field">
-			<label for="efp_org_avatar"><?php esc_html_e( 'URL de logo / foto', 'eventflow-pro' ); ?></label>
-			<input type="url" name="efp_org_avatar" id="efp_org_avatar" />
+			<label for="efp_org_avatar"><?php esc_html_e( 'Logo del organizador (desde Medios)', 'eventflow-pro' ); ?></label>
+			<div class="efp-media-field">
+				<img src="" alt="" class="efp-media-preview" id="efp_org_avatar_preview" style="display:none;max-height:64px;border-radius:8px;margin-bottom:8px;border:1px solid #cbd5e1;" />
+				<div style="display:flex;gap:6px;">
+					<input type="url" name="efp_org_avatar" id="efp_org_avatar" placeholder="https://..." />
+					<button type="button" class="button efp-media-upload-btn" data-target="#efp_org_avatar" data-preview="#efp_org_avatar_preview"><?php esc_html_e( 'Subir logo', 'eventflow-pro' ); ?></button>
+				</div>
+			</div>
 		</div>
 		<?php
 	}
@@ -427,8 +444,12 @@ final class PostTypes {
 			<td><input type="url" name="efp_org_website" id="efp_org_website" value="<?php echo esc_attr( $website ); ?>" class="regular-text" /></td>
 		</tr>
 		<tr class="form-field">
-			<th scope="row"><label for="efp_org_avatar"><?php esc_html_e( 'URL de logo / foto', 'eventflow-pro' ); ?></label></th>
-			<td><input type="url" name="efp_org_avatar" id="efp_org_avatar" value="<?php echo esc_attr( $avatar ); ?>" class="regular-text" /></td>
+			<th scope="row"><label for="efp_org_avatar"><?php esc_html_e( 'Logo del organizador', 'eventflow-pro' ); ?></label></th>
+			<td>
+				<img src="<?php echo esc_url( $avatar ); ?>" alt="" class="efp-media-preview" id="efp_org_avatar_preview" style="<?php echo '' === $avatar ? 'display:none;' : ''; ?>max-height:72px;border-radius:8px;margin-bottom:8px;border:1px solid #cbd5e1;display:block;" />
+				<input type="url" name="efp_org_avatar" id="efp_org_avatar" value="<?php echo esc_attr( $avatar ); ?>" class="regular-text" />
+				<button type="button" class="button efp-media-upload-btn" data-target="#efp_org_avatar" data-preview="#efp_org_avatar_preview"><?php esc_html_e( 'Seleccionar de Medios', 'eventflow-pro' ); ?></button>
+			</td>
 		</tr>
 		<?php
 	}
@@ -452,7 +473,7 @@ final class PostTypes {
 	}
 
 	// -------------------------------------------------------------------------
-	// Term Meta: Event Vendor (Website, Logo, Email, Phone)
+	// Term Meta: Event Vendor / Sponsor (Website, Logo via WP Media, Email, Phone)
 	// -------------------------------------------------------------------------
 
 	public function render_vendor_add_fields(): void {
@@ -467,12 +488,18 @@ final class PostTypes {
 			<input type="text" name="efp_vendor_phone" id="efp_vendor_phone" />
 		</div>
 		<div class="form-field">
-			<label for="efp_vendor_website"><?php esc_html_e( 'Sitio web del proveedor', 'eventflow-pro' ); ?></label>
+			<label for="efp_vendor_website"><?php esc_html_e( 'Sitio web del sponsor / proveedor', 'eventflow-pro' ); ?></label>
 			<input type="url" name="efp_vendor_website" id="efp_vendor_website" />
 		</div>
 		<div class="form-field">
-			<label for="efp_vendor_logo"><?php esc_html_e( 'URL del logo', 'eventflow-pro' ); ?></label>
-			<input type="url" name="efp_vendor_logo" id="efp_vendor_logo" />
+			<label for="efp_vendor_logo"><?php esc_html_e( 'Logo del sponsor / proveedor (desde Medios)', 'eventflow-pro' ); ?></label>
+			<div class="efp-media-field">
+				<img src="" alt="" class="efp-media-preview" id="efp_vendor_logo_preview" style="display:none;max-height:64px;border-radius:8px;margin-bottom:8px;border:1px solid #cbd5e1;" />
+				<div style="display:flex;gap:6px;">
+					<input type="url" name="efp_vendor_logo" id="efp_vendor_logo" placeholder="https://..." />
+					<button type="button" class="button efp-media-upload-btn" data-target="#efp_vendor_logo" data-preview="#efp_vendor_logo_preview"><?php esc_html_e( 'Subir logo', 'eventflow-pro' ); ?></button>
+				</div>
+			</div>
 		</div>
 		<?php
 	}
@@ -493,12 +520,16 @@ final class PostTypes {
 			<td><input type="text" name="efp_vendor_phone" id="efp_vendor_phone" value="<?php echo esc_attr( $phone ); ?>" class="regular-text" /></td>
 		</tr>
 		<tr class="form-field">
-			<th scope="row"><label for="efp_vendor_website"><?php esc_html_e( 'Sitio web del proveedor', 'eventflow-pro' ); ?></label></th>
+			<th scope="row"><label for="efp_vendor_website"><?php esc_html_e( 'Sitio web del sponsor / proveedor', 'eventflow-pro' ); ?></label></th>
 			<td><input type="url" name="efp_vendor_website" id="efp_vendor_website" value="<?php echo esc_attr( $website ); ?>" class="regular-text" /></td>
 		</tr>
 		<tr class="form-field">
-			<th scope="row"><label for="efp_vendor_logo"><?php esc_html_e( 'URL del logo', 'eventflow-pro' ); ?></label></th>
-			<td><input type="url" name="efp_vendor_logo" id="efp_vendor_logo" value="<?php echo esc_attr( $logo ); ?>" class="regular-text" /></td>
+			<th scope="row"><label for="efp_vendor_logo"><?php esc_html_e( 'Logo del sponsor / proveedor', 'eventflow-pro' ); ?></label></th>
+			<td>
+				<img src="<?php echo esc_url( $logo ); ?>" alt="" class="efp-media-preview" id="efp_vendor_logo_preview" style="<?php echo '' === $logo ? 'display:none;' : ''; ?>max-height:72px;border-radius:8px;margin-bottom:8px;border:1px solid #cbd5e1;display:block;" />
+				<input type="url" name="efp_vendor_logo" id="efp_vendor_logo" value="<?php echo esc_attr( $logo ); ?>" class="regular-text" />
+				<button type="button" class="button efp-media-upload-btn" data-target="#efp_vendor_logo" data-preview="#efp_vendor_logo_preview"><?php esc_html_e( 'Seleccionar de Medios', 'eventflow-pro' ); ?></button>
+			</td>
 		</tr>
 		<?php
 	}

@@ -34,6 +34,7 @@ final class EventQuery {
 			'organizer'     => '',
 			'search'        => '',
 			'featured_only' => false,
+			'happening_now' => false,
 			'hide_past'     => false,
 			'past_only'     => false,
 			'price_filter'  => '', // '' | 'free' | 'paid'
@@ -85,7 +86,21 @@ final class EventQuery {
 		}
 
 		$now = time();
-		if ( ! empty( $args['hide_past'] ) ) {
+		if ( ! empty( $args['happening_now'] ) ) {
+			// Events currently happening right now (active on current day and time).
+			$meta_query[] = array(
+				'key'     => '_efp_start_ts',
+				'value'   => $now,
+				'compare' => '<=',
+				'type'    => 'NUMERIC',
+			);
+			$meta_query[] = array(
+				'key'     => '_efp_end_ts',
+				'value'   => $now,
+				'compare' => '>=',
+				'type'    => 'NUMERIC',
+			);
+		} elseif ( ! empty( $args['hide_past'] ) ) {
 			$meta_query[] = array(
 				'key'     => '_efp_end_ts',
 				'value'   => $now,
@@ -93,9 +108,11 @@ final class EventQuery {
 				'type'    => 'NUMERIC',
 			);
 		} elseif ( ! empty( $args['past_only'] ) ) {
-			$meta_query[] = array(
+			// Past events = strictly from the previous month backwards (e.g. in December -> November and earlier).
+			$first_of_this_month = gmmktime( 0, 0, 0, (int) wp_date( 'n' ), 1, (int) wp_date( 'Y' ) );
+			$meta_query[]        = array(
 				'key'     => '_efp_end_ts',
-				'value'   => $now,
+				'value'   => $first_of_this_month,
 				'compare' => '<',
 				'type'    => 'NUMERIC',
 			);
@@ -254,6 +271,22 @@ final class EventQuery {
 				);
 			}
 		}
+		$direct_orgs = get_post_meta( $id, '_efp_event_organizers_logos', true );
+		if ( is_array( $direct_orgs ) ) {
+			foreach ( $direct_orgs as $do ) {
+				if ( ! is_array( $do ) || ( empty( $do['logo'] ) && empty( $do['name'] ) ) ) {
+					continue;
+				}
+				$organizers[] = array(
+					'id'      => 0,
+					'name'    => (string) ( $do['name'] ?? '' ),
+					'email'   => '',
+					'phone'   => '',
+					'website' => (string) ( $do['url'] ?? '' ),
+					'avatar'  => (string) ( $do['logo'] ?? '' ),
+				);
+			}
+		}
 
 		$vendors      = array();
 		$vendor_terms = get_the_terms( $id, PostTypes::TAX_VENDOR );
@@ -266,6 +299,22 @@ final class EventQuery {
 					'phone'   => (string) get_term_meta( $v->term_id, '_efp_phone', true ),
 					'website' => (string) get_term_meta( $v->term_id, '_efp_website', true ),
 					'logo'    => (string) get_term_meta( $v->term_id, '_efp_logo', true ),
+				);
+			}
+		}
+		$direct_sponsors = get_post_meta( $id, '_efp_event_sponsors_logos', true );
+		if ( is_array( $direct_sponsors ) ) {
+			foreach ( $direct_sponsors as $ds ) {
+				if ( ! is_array( $ds ) || ( empty( $ds['logo'] ) && empty( $ds['name'] ) ) ) {
+					continue;
+				}
+				$vendors[] = array(
+					'id'      => 0,
+					'name'    => (string) ( $ds['name'] ?? '' ),
+					'email'   => '',
+					'phone'   => '',
+					'website' => (string) ( $ds['url'] ?? '' ),
+					'logo'    => (string) ( $ds['logo'] ?? '' ),
 				);
 			}
 		}
@@ -287,8 +336,20 @@ final class EventQuery {
 		$related     = get_post_meta( $id, '_efp_related_events', true );
 		$custom_meta = get_post_meta( $id, '_efp_custom_meta', true );
 
-		$dur_seconds    = max( 0, (int) $primary['end_ts'] - (int) $primary['start_ts'] );
+		$now_ts         = time();
+		$start_ts_val   = (int) $primary['start_ts'];
+		$end_ts_val     = (int) $primary['end_ts'];
+		$dur_seconds    = max( 0, $end_ts_val - $start_ts_val );
 		$duration_human = self::format_duration( $dur_seconds );
+		$is_finished    = $end_ts_val > 0 && $end_ts_val < $now_ts;
+		$is_now         = $start_ts_val > 0 && $start_ts_val <= $now_ts && $end_ts_val >= $now_ts;
+
+		if ( empty( $primary['start_date_dmy'] ) ) {
+			$primary['start_date_dmy'] = Recurrence::format_dmy( $start_ts_val, (string) $primary['timezone'], false );
+		}
+		if ( empty( $primary['end_date_dmy'] ) ) {
+			$primary['end_date_dmy'] = Recurrence::format_dmy( $end_ts_val, (string) $primary['timezone'], false );
+		}
 
 		return array(
 			'id'                  => $id,
@@ -304,6 +365,8 @@ final class EventQuery {
 			'hide_single_title'   => (bool) get_post_meta( $id, '_efp_hide_single_title', true ),
 			'checkin_time'        => (string) get_post_meta( $id, '_efp_checkin_time', true ),
 			'duration_human'      => $duration_human,
+			'is_finished'         => $is_finished,
+			'is_happening_now'    => $is_now,
 			'featured'            => (bool) get_post_meta( $id, '_efp_featured', true ),
 			'status'              => (string) get_post_meta( $id, '_efp_event_status', true ) ?: 'scheduled',
 			'status_reason'       => (string) get_post_meta( $id, '_efp_status_reason', true ),

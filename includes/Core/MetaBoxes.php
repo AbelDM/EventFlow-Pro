@@ -95,6 +95,12 @@ final class MetaBoxes {
 		$custom_meta   = get_post_meta( $post->ID, '_efp_custom_meta', true );
 		$custom_meta   = is_array( $custom_meta ) ? $custom_meta : array();
 
+		$org_logos     = get_post_meta( $post->ID, '_efp_event_organizers_logos', true );
+		$org_logos     = is_array( $org_logos ) ? $org_logos : array();
+
+		$sponsor_logos = get_post_meta( $post->ID, '_efp_event_sponsors_logos', true );
+		$sponsor_logos = is_array( $sponsor_logos ) ? $sponsor_logos : array();
+
 		$related_ids   = get_post_meta( $post->ID, '_efp_related_events', true );
 		$related_ids   = is_array( $related_ids ) ? array_map( 'intval', $related_ids ) : array();
 
@@ -124,6 +130,7 @@ final class MetaBoxes {
 			<ul class="efp-metabox-nav" role="tablist">
 				<li><button type="button" class="efp-tab-btn is-active" data-tab="datetime"><?php esc_html_e( 'Fecha y Recurrencia', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="general"><?php esc_html_e( 'Estado y Estilo', 'eventflow-pro' ); ?></button></li>
+				<li><button type="button" class="efp-tab-btn" data-tab="org_sponsors"><?php esc_html_e( 'Organizadores y Sponsors', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="virtual"><?php esc_html_e( 'Evento Virtual', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="highlights"><?php esc_html_e( 'Highlights y Salud', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="faqs"><?php esc_html_e( 'FAQs', 'eventflow-pro' ); ?></button></li>
@@ -268,6 +275,50 @@ final class MetaBoxes {
 							</label>
 						</div>
 					</div>
+				</div>
+
+				<!-- TAB 2B: Organizadores y Sponsors (Logos visuales) -->
+				<div class="efp-tab-panel" data-panel="org_sponsors">
+					<h4><?php esc_html_e( 'Logos de Organizadores del Evento', 'eventflow-pro' ); ?></h4>
+					<p class="description"><?php esc_html_e( 'Sube el logo de cada organizador desde Medios para mostrarlos como logos visuales en la ficha del evento (se combinan con los términos de Organizadores).', 'eventflow-pro' ); ?></p>
+					<div id="efp-org-logos-repeater" class="efp-repeater" style="margin-top:10px;">
+						<?php
+						if ( empty( $org_logos ) ) {
+							$org_logos = array( array( 'name' => '', 'logo' => '', 'url' => '' ) );
+						}
+						foreach ( $org_logos as $idx => $ol ) :
+							?>
+							<div class="efp-repeater-row efp-logo-row" style="grid-template-columns:1fr 1.3fr auto 1fr auto;align-items:center;">
+								<input type="text" name="efp_org_logos[<?php echo esc_attr( (string) $idx ); ?>][name]" value="<?php echo esc_attr( (string) ( $ol['name'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Nombre del organizador', 'eventflow-pro' ); ?>" />
+								<input type="url" name="efp_org_logos[<?php echo esc_attr( (string) $idx ); ?>][logo]" value="<?php echo esc_attr( (string) ( $ol['logo'] ?? '' ) ); ?>" class="efp-logo-url-input" placeholder="<?php esc_attr_e( 'URL del logo...', 'eventflow-pro' ); ?>" />
+								<button type="button" class="button efp-row-media-btn"><?php esc_html_e( 'Subir logo', 'eventflow-pro' ); ?></button>
+								<input type="url" name="efp_org_logos[<?php echo esc_attr( (string) $idx ); ?>][url]" value="<?php echo esc_attr( (string) ( $ol['url'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Sitio web (opcional)', 'eventflow-pro' ); ?>" />
+								<button type="button" class="button efp-remove-row">&times;</button>
+							</div>
+						<?php endforeach; ?>
+					</div>
+					<button type="button" class="button button-secondary" id="efp-add-org-logo"><?php esc_html_e( '+ Añadir organizador con logo', 'eventflow-pro' ); ?></button>
+
+					<hr class="efp-divider" />
+					<h4><?php esc_html_e( 'Logos de Sponsors / Auspiciadores del Evento', 'eventflow-pro' ); ?></h4>
+					<p class="description"><?php esc_html_e( 'Sube el logo de cada sponsor desde Medios para mostrarlos como logos visuales en los detalles del evento.', 'eventflow-pro' ); ?></p>
+					<div id="efp-sponsor-logos-repeater" class="efp-repeater" style="margin-top:10px;">
+						<?php
+						if ( empty( $sponsor_logos ) ) {
+							$sponsor_logos = array( array( 'name' => '', 'logo' => '', 'url' => '' ) );
+						}
+						foreach ( $sponsor_logos as $idx => $sl ) :
+							?>
+							<div class="efp-repeater-row efp-logo-row" style="grid-template-columns:1fr 1.3fr auto 1fr auto;align-items:center;">
+								<input type="text" name="efp_sponsor_logos[<?php echo esc_attr( (string) $idx ); ?>][name]" value="<?php echo esc_attr( (string) ( $sl['name'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Nombre del sponsor', 'eventflow-pro' ); ?>" />
+								<input type="url" name="efp_sponsor_logos[<?php echo esc_attr( (string) $idx ); ?>][logo]" value="<?php echo esc_attr( (string) ( $sl['logo'] ?? '' ) ); ?>" class="efp-logo-url-input" placeholder="<?php esc_attr_e( 'URL del logo...', 'eventflow-pro' ); ?>" />
+								<button type="button" class="button efp-row-media-btn"><?php esc_html_e( 'Subir logo', 'eventflow-pro' ); ?></button>
+								<input type="url" name="efp_sponsor_logos[<?php echo esc_attr( (string) $idx ); ?>][url]" value="<?php echo esc_attr( (string) ( $sl['url'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Sitio web (opcional)', 'eventflow-pro' ); ?>" />
+								<button type="button" class="button efp-remove-row">&times;</button>
+							</div>
+						<?php endforeach; ?>
+					</div>
+					<button type="button" class="button button-secondary" id="efp-add-sponsor-logo"><?php esc_html_e( '+ Añadir sponsor con logo', 'eventflow-pro' ); ?></button>
 				</div>
 
 				<!-- TAB 3: Evento Virtual (Zoom / Jitsi / Híbrido) -->
@@ -514,6 +565,25 @@ final class MetaBoxes {
 			}
 		}
 		update_post_meta( $post_id, '_efp_custom_meta', $clean_cm );
+
+		// Organizers & Sponsors direct logos.
+		foreach ( array( 'efp_org_logos' => '_efp_event_organizers_logos', 'efp_sponsor_logos' => '_efp_event_sponsors_logos' ) as $post_key => $meta_key ) {
+			$clean_logos = array();
+			if ( isset( $_POST[ $post_key ] ) && is_array( $_POST[ $post_key ] ) ) {
+				foreach ( wp_unslash( $_POST[ $post_key ] ) as $item ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					if ( ! is_array( $item ) ) {
+						continue;
+					}
+					$name = sanitize_text_field( (string) ( $item['name'] ?? '' ) );
+					$logo = esc_url_raw( (string) ( $item['logo'] ?? '' ) );
+					$url  = esc_url_raw( (string) ( $item['url'] ?? '' ) );
+					if ( '' !== $logo || '' !== $name ) {
+						$clean_logos[] = array( 'name' => $name, 'logo' => $logo, 'url' => $url );
+					}
+				}
+			}
+			update_post_meta( $post_id, $meta_key, $clean_logos );
+		}
 
 		// Related events.
 		$related = isset( $_POST['efp_related_events'] ) && is_array( $_POST['efp_related_events'] )

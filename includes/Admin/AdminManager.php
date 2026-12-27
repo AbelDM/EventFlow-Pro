@@ -189,6 +189,15 @@ final class AdminManager {
 			wp_enqueue_script( 'efp-leaflet-admin', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', array(), '1.9.4', true );
 		}
 
+		if (
+			$screen && (
+				in_array( $screen->base, array( 'post', 'post-new' ), true )
+				|| in_array( $screen->taxonomy, array( PostTypes::TAX_ORGANIZER, PostTypes::TAX_VENDOR, PostTypes::TAX_LOCATION ), true )
+			)
+		) {
+			wp_enqueue_media();
+		}
+
 		wp_enqueue_script(
 			'efp-admin',
 			EFP_PLUGIN_URL . 'assets/js/admin.js',
@@ -612,6 +621,12 @@ final class AdminManager {
 						<label><input type="checkbox" data-sc-param="hide_past" value="yes" /> <?php esc_html_e( 'Ocultar eventos pasados', 'eventflow-pro' ); ?></label>
 					</div>
 					<div class="efp-field">
+						<label><input type="checkbox" data-sc-param="happening_now" value="yes" /> <?php esc_html_e( 'Eventos sucediendo ahora (día y hora actual)', 'eventflow-pro' ); ?></label>
+					</div>
+					<div class="efp-field">
+						<label><input type="checkbox" data-sc-param="past_only" value="yes" /> <?php esc_html_e( 'Solo eventos pasados (mes anterior atrás)', 'eventflow-pro' ); ?></label>
+					</div>
+					<div class="efp-field">
 						<label><input type="checkbox" data-sc-param="members_only" value="yes" /> <?php esc_html_e( 'Solo usuarios conectados', 'eventflow-pro' ); ?></label>
 					</div>
 				</div>
@@ -733,6 +748,38 @@ final class AdminManager {
 								<label><input type="checkbox" name="efp_settings[show_category_icons]" value="1" <?php checked( ! empty( $settings['show_category_icons'] ) ); ?> /> <?php esc_html_e( 'Mostrar íconos de categoría en EventTop', 'eventflow-pro' ); ?></label>
 								<label><input type="checkbox" name="efp_settings[hide_single_event_title]" value="1" <?php checked( ! empty( $settings['hide_single_event_title'] ) ); ?> /> <?php esc_html_e( 'Ocultar título principal en páginas individuales de evento', 'eventflow-pro' ); ?></label>
 								<label><input type="checkbox" name="efp_settings[enable_schema_jsonld]" value="1" <?php checked( ! empty( $settings['enable_schema_jsonld'] ) ); ?> /> <?php esc_html_e( 'Activar SEO Schema.org / JSON-LD automático', 'eventflow-pro' ); ?></label>
+							</div>
+						</div>
+
+						<hr class="efp-divider" />
+						<h3><?php esc_html_e( 'Vista de Lista: Imagen Destacada y Fondo (Contraste Automático)', 'eventflow-pro' ); ?></h3>
+						<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Si eliges un color de fondo oscuro para las tarjetas de la vista en lista, el texto cambiará automáticamente a claro para mantener máxima legibilidad.', 'eventflow-pro' ); ?></p>
+						<div class="efp-field-grid">
+							<div class="efp-field">
+								<label for="list_card_bg_color"><?php esc_html_e( 'Color de fondo de tarjetas en vista de lista', 'eventflow-pro' ); ?></label>
+								<input type="color" id="list_card_bg_color" name="efp_settings[list_card_bg_color]" value="<?php echo esc_attr( (string) ( $settings['list_card_bg_color'] ?? '#ffffff' ) ); ?>" />
+							</div>
+							<div class="efp-field efp-field-checkbox">
+								<label><input type="checkbox" name="efp_settings[list_show_featured_image]" value="1" <?php checked( ! empty( $settings['list_show_featured_image'] ) ); ?> /> <?php esc_html_e( 'Mostrar imagen destacada del evento en la vista de lista', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[list_bg_use_event_color]" value="1" <?php checked( ! empty( $settings['list_bg_use_event_color'] ) ); ?> /> <?php esc_html_e( 'Usar el color propio de cada evento como fondo de la tarjeta en lista (con contraste automático)', 'eventflow-pro' ); ?></label>
+							</div>
+						</div>
+
+						<hr class="efp-divider" />
+						<h3><?php esc_html_e( 'Filtros Visibles en el Calendario', 'eventflow-pro' ); ?></h3>
+						<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Activa o desactiva exactamente qué filtros deseas mostrar en la barra de filtros estilo EventON.', 'eventflow-pro' ); ?></p>
+						<div class="efp-field-grid">
+							<div class="efp-field efp-field-checkbox">
+								<label><input type="checkbox" name="efp_settings[filter_show_search]" value="1" <?php checked( ! empty( $settings['filter_show_search'] ) ); ?> /> <?php esc_html_e( 'Buscador AJAX en tiempo real', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[filter_show_category]" value="1" <?php checked( ! empty( $settings['filter_show_category'] ) ); ?> /> <?php esc_html_e( 'Filtro por Categoría', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[filter_show_location]" value="1" <?php checked( ! empty( $settings['filter_show_location'] ) ); ?> /> <?php esc_html_e( 'Filtro por Ubicación', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[filter_show_organizer]" value="1" <?php checked( ! empty( $settings['filter_show_organizer'] ) ); ?> /> <?php esc_html_e( 'Filtro por Organizador', 'eventflow-pro' ); ?></label>
+							</div>
+							<div class="efp-field efp-field-checkbox">
+								<label><input type="checkbox" name="efp_settings[filter_show_price]" value="1" <?php checked( ! empty( $settings['filter_show_price'] ) ); ?> /> <?php esc_html_e( 'Filtro por Precio (Gratuitos / De pago)', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[filter_show_time_scope]" value="1" <?php checked( ! empty( $settings['filter_show_time_scope'] ) ); ?> /> <?php esc_html_e( 'Filtro por Rango Temporal (Todos / Próximos / Pasados)', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[filter_show_orderby]" value="1" <?php checked( ! empty( $settings['filter_show_orderby'] ) ); ?> /> <?php esc_html_e( 'Selector de Orden (Fecha / Título)', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[filter_show_color_pills]" value="1" <?php checked( ! empty( $settings['filter_show_color_pills'] ) ); ?> /> <?php esc_html_e( 'Píldoras de colores rápidos por categoría', 'eventflow-pro' ); ?></label>
 							</div>
 						</div>
 						<div class="efp-field" style="margin-top:16px;">
@@ -1028,9 +1075,20 @@ final class AdminManager {
 				$clean['auto_local_timezone']     = ! empty( $raw['auto_local_timezone'] );
 				$clean['show_event_duration']     = ! empty( $raw['show_event_duration'] );
 				$clean['show_category_icons']     = ! empty( $raw['show_category_icons'] );
-				$clean['hide_single_event_title'] = ! empty( $raw['hide_single_event_title'] );
-				$clean['enable_schema_jsonld']    = ! empty( $raw['enable_schema_jsonld'] );
-				$clean['custom_css']              = wp_strip_all_tags( (string) ( $raw['custom_css'] ?? '' ) );
+				$clean['hide_single_event_title']  = ! empty( $raw['hide_single_event_title'] );
+				$clean['enable_schema_jsonld']     = ! empty( $raw['enable_schema_jsonld'] );
+				$clean['list_card_bg_color']       = sanitize_hex_color( (string) ( $raw['list_card_bg_color'] ?? '#ffffff' ) ) ?: '#ffffff';
+				$clean['list_show_featured_image'] = ! empty( $raw['list_show_featured_image'] );
+				$clean['list_bg_use_event_color']  = ! empty( $raw['list_bg_use_event_color'] );
+				$clean['filter_show_search']       = ! empty( $raw['filter_show_search'] );
+				$clean['filter_show_category']     = ! empty( $raw['filter_show_category'] );
+				$clean['filter_show_location']     = ! empty( $raw['filter_show_location'] );
+				$clean['filter_show_organizer']    = ! empty( $raw['filter_show_organizer'] );
+				$clean['filter_show_price']        = ! empty( $raw['filter_show_price'] );
+				$clean['filter_show_time_scope']   = ! empty( $raw['filter_show_time_scope'] );
+				$clean['filter_show_orderby']      = ! empty( $raw['filter_show_orderby'] );
+				$clean['filter_show_color_pills']  = ! empty( $raw['filter_show_color_pills'] );
+				$clean['custom_css']               = wp_strip_all_tags( (string) ( $raw['custom_css'] ?? '' ) );
 			} elseif ( 'single_event' === $tab ) {
 				$clean['single_layout']               = in_array( (string) ( $raw['single_layout'] ?? 'two_columns' ), array( 'two_columns', 'modern_card', 'minimal' ), true ) ? (string) $raw['single_layout'] : 'two_columns';
 				$clean['single_max_width']            = max( 560, min( 1600, absint( $raw['single_max_width'] ?? 1040 ) ) );

@@ -162,6 +162,28 @@ final class WPBakeryIntegration {
 					),
 					array(
 						'type'       => 'dropdown',
+						'heading'    => __( 'Solo eventos sucediendo ahora (día y hora actual)', 'eventflow-pro' ),
+						'param_name' => 'happening_now',
+						'value'      => array(
+							__( 'No', 'eventflow-pro' ) => 'no',
+							__( 'Sí', 'eventflow-pro' ) => 'yes',
+						),
+						'std'        => 'no',
+						'group'      => __( 'Filtros', 'eventflow-pro' ),
+					),
+					array(
+						'type'       => 'dropdown',
+						'heading'    => __( 'Solo eventos pasados (mes anterior atrás)', 'eventflow-pro' ),
+						'param_name' => 'past_only',
+						'value'      => array(
+							__( 'No', 'eventflow-pro' ) => 'no',
+							__( 'Sí', 'eventflow-pro' ) => 'yes',
+						),
+						'std'        => 'no',
+						'group'      => __( 'Filtros', 'eventflow-pro' ),
+					),
+					array(
+						'type'       => 'dropdown',
 						'heading'    => __( 'Ocultar eventos pasados', 'eventflow-pro' ),
 						'param_name' => 'hide_past',
 						'value'      => array(

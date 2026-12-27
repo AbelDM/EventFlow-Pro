@@ -65,7 +65,7 @@ final class MapViewModule extends AbstractModule {
 			$groups[ $key ]['events'][] = array(
 				'id'    => (int) $ev['id'],
 				'title' => (string) $ev['title'],
-				'date'  => (string) $ev['instance']['start_date'] . ' ' . (string) $ev['instance']['start_time'],
+				'date'  => (string) ( $ev['instance']['start_date_dmy'] ?? $ev['instance']['start_date'] ) . ' ' . (string) $ev['instance']['start_time'],
 				'url'   => (string) $ev['permalink'],
 				'color' => (string) $ev['color'],
 			);

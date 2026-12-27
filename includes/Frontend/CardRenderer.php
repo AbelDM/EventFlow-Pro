@@ -83,12 +83,33 @@ final class CardRenderer {
 	}
 
 	/**
+	 * Determine if a hex color is dark using YIQ luminance to auto-switch text contrast.
+	 */
+	public static function is_dark_color( string $hex ): bool {
+		$hex = ltrim( trim( $hex ), '#' );
+		if ( 3 === strlen( $hex ) ) {
+			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+		}
+		if ( 6 !== strlen( $hex ) || ! ctype_xdigit( $hex ) ) {
+			return false;
+		}
+		$r   = hexdec( substr( $hex, 0, 2 ) );
+		$g   = hexdec( substr( $hex, 2, 2 ) );
+		$b   = hexdec( substr( $hex, 4, 2 ) );
+		$yiq = ( ( $r * 299 ) + ( $g * 587 ) + ( $b * 114 ) ) / 1000;
+
+		return $yiq < 145;
+	}
+
+	/**
 	 * Default EventTop + EventCard markup.
 	 */
 	public static function render_default_markup( array $event, array $designer, string $interaction, string $lang ): string {
+		$opts     = Plugin::instance()->options();
 		$inst     = $event['instance'];
 		$day_num  = gmdate( 'd', (int) $inst['start_ts'] );
 		$mon_abbr = strtoupper( wp_date( 'M', (int) $inst['start_ts'] ) );
+		$year_num = gmdate( 'Y', (int) $inst['start_ts'] );
 		$color    = (string) $event['color'];
 
 		$href = '';
@@ -98,14 +119,34 @@ final class CardRenderer {
 			$href = (string) $event['external_url'];
 		}
 
-		$style_vars = '--efp-event-color: ' . esc_attr( $color ) . ';';
+		$use_ev_bg  = (bool) $opts->get( 'list_bg_use_event_color', false );
+		$card_bg    = $use_ev_bg ? $color : (string) $opts->get( 'list_card_bg_color', '#ffffff' );
+		$is_dark_bg = self::is_dark_color( $card_bg );
+
+		$style_vars = '--efp-event-color: ' . esc_attr( $color ) . '; --efp-list-card-bg: ' . esc_attr( $card_bg ) . ';';
 		if ( ! empty( $event['eventtop_text_color'] ) ) {
 			$style_vars .= ' --efp-eventtop-text: ' . esc_attr( (string) $event['eventtop_text_color'] ) . ';';
+		} elseif ( $is_dark_bg ) {
+			$style_vars .= ' --efp-eventtop-text: #ffffff;';
+		}
+
+		$item_classes = array(
+			'efp-event-item',
+			'efp-status-' . (string) $event['status'],
+		);
+		if ( ! empty( $event['featured'] ) ) {
+			$item_classes[] = 'is-featured';
+		}
+		if ( ! empty( $event['is_finished'] ) ) {
+			$item_classes[] = 'is-finished';
+		}
+		if ( $is_dark_bg ) {
+			$item_classes[] = 'is-dark-bg';
 		}
 
 		ob_start();
 		?>
-		<article class="efp-event-item <?php echo ! empty( $event['featured'] ) ? 'is-featured' : ''; ?> efp-status-<?php echo esc_attr( (string) $event['status'] ); ?>"
+		<article class="<?php echo esc_attr( implode( ' ', $item_classes ) ); ?>"
 			data-event-id="<?php echo esc_attr( (string) $event['id'] ); ?>"
 			data-interaction="<?php echo esc_attr( $interaction ); ?>"
 			data-lang="<?php echo esc_attr( $lang ); ?>"
@@ -122,7 +163,7 @@ final class CardRenderer {
 					if ( empty( $block['enabled'] ) ) {
 						continue;
 					}
-					self::render_top_block( (string) $block['id'], $event, $day_num, $mon_abbr, $lang );
+					self::render_top_block( (string) $block['id'], $event, $day_num, $mon_abbr, $year_num, $lang );
 				}
 				do_action( 'efp_eventtop_actions', $event, $lang );
 				?>
@@ -146,7 +187,7 @@ final class CardRenderer {
 	/**
 	 * Render individual EventTop block.
 	 */
-	private static function render_top_block( string $block_id, array $event, string $day_num, string $mon_abbr, string $lang ): void {
+	private static function render_top_block( string $block_id, array $event, string $day_num, string $mon_abbr, string $year_num, string $lang ): void {
 		$inst    = $event['instance'];
 		$options = Plugin::instance()->options();
 
@@ -156,12 +197,16 @@ final class CardRenderer {
 				<div class="efp-date-badge">
 					<span class="efp-date-day"><?php echo esc_html( $day_num ); ?></span>
 					<span class="efp-date-mon"><?php echo esc_html( $mon_abbr ); ?></span>
+					<span class="efp-date-year"><?php echo esc_html( $year_num ); ?></span>
 				</div>
 				<?php
 				break;
 
 			case 'event_thumb':
-				$thumb_url = ! empty( $event['custom_thumb'] ) ? (string) $event['custom_thumb'] : '';
+				$show_feat = (bool) $options->get( 'list_show_featured_image', true );
+				$thumb_url = ! empty( $event['custom_thumb'] )
+					? (string) $event['custom_thumb']
+					: ( $show_feat && ! empty( $event['thumbnail'] ) ? (string) $event['thumbnail'] : '' );
 				if ( '' !== $thumb_url ) {
 					printf(
 						'<div class="efp-top-thumb"><img src="%1$s" alt="%2$s" loading="lazy" /></div>',
@@ -183,12 +228,18 @@ final class CardRenderer {
 				break;
 
 			case 'status_pill':
-				if ( 'scheduled' !== $event['status'] || ! empty( $event['featured'] ) ) {
+				$has_pills = ! empty( $event['is_finished'] ) || ! empty( $event['is_happening_now'] ) || 'scheduled' !== $event['status'] || ! empty( $event['featured'] );
+				if ( $has_pills ) {
 					echo '<div class="efp-top-pills">';
+					if ( ! empty( $event['is_finished'] ) ) {
+						echo '<span class="efp-pill-badge efp-pill-finished">' . esc_html( Translator::t( 'status_finished', 'FINALIZADO', $lang ) ) . '</span>';
+					} elseif ( ! empty( $event['is_happening_now'] ) ) {
+						echo '<span class="efp-pill-badge efp-pill-status-live_now">&#9679; ' . esc_html( Translator::t( 'happening_now', 'Sucediendo ahora', $lang ) ) . '</span>';
+					}
 					if ( ! empty( $event['featured'] ) ) {
 						echo '<span class="efp-pill-badge efp-pill-featured">' . esc_html( Translator::t( 'featured', 'Destacado', $lang ) ) . '</span>';
 					}
-					if ( 'scheduled' !== $event['status'] ) {
+					if ( 'scheduled' !== $event['status'] && empty( $event['is_finished'] ) ) {
 						echo '<span class="efp-pill-badge efp-pill-status-' . esc_attr( (string) $event['status'] ) . '">' . esc_html( Translator::t( 'status_' . $event['status'], ucfirst( (string) $event['status'] ), $lang ) ) . '</span>';
 					}
 					echo '</div>';
@@ -234,8 +285,13 @@ final class CardRenderer {
 
 			case 'organizer_meta':
 				if ( ! empty( $event['organizers'] ) ) {
-					$names = wp_list_pluck( $event['organizers'], 'name' );
-					echo '<div class="efp-top-meta efp-meta-org">&#128100; ' . esc_html( implode( ', ', $names ) ) . '</div>';
+					echo '<div class="efp-top-meta efp-meta-org efp-top-logos">';
+					foreach ( array_slice( $event['organizers'], 0, 3 ) as $org ) {
+						if ( ! empty( $org['avatar'] ) ) {
+							echo '<img src="' . esc_url( (string) $org['avatar'] ) . '" alt="' . esc_attr( (string) $org['name'] ) . '" title="' . esc_attr( (string) $org['name'] ) . '" class="efp-top-mini-logo" loading="lazy" />';
+						}
+					}
+					echo '</div>';
 				}
 				break;
 		}
@@ -268,12 +324,17 @@ final class CardRenderer {
 			case 'datetime_tz':
 				$show_local = (bool) $options->get( 'show_local_timezone_btn', true );
 				$auto_local = (bool) $options->get( 'auto_local_timezone', true );
+				$start_dmy  = (string) ( $inst['start_date_dmy'] ?? $inst['start_date'] );
+				$end_dmy    = (string) ( $inst['end_date_dmy'] ?? $inst['end_date'] );
 				?>
 				<div class="efp-card-block efp-card-datetime">
 					<div>
-						<strong><?php echo esc_html( $inst['start_date'] . ' ' . $inst['start_time'] ); ?></strong>
+						<?php if ( ! empty( $event['is_finished'] ) ) : ?>
+							<span class="efp-pill-badge efp-pill-finished" style="margin-right:6px;"><?php echo esc_html( Translator::t( 'status_finished', 'FINALIZADO', $lang ) ); ?></span>
+						<?php endif; ?>
+						<strong><?php echo esc_html( $start_dmy . ' ' . $inst['start_time'] ); ?></strong>
 						&rarr;
-						<strong><?php echo esc_html( $inst['end_date'] . ' ' . $inst['end_time'] ); ?></strong>
+						<strong><?php echo esc_html( $end_dmy . ' ' . $inst['end_time'] ); ?></strong>
 						<span class="efp-tz-tag"><?php echo esc_html( (string) $inst['timezone'] ); ?></span>
 						<?php if ( $options->get( 'show_event_duration', true ) && ! empty( $event['duration_human'] ) ) : ?>
 							<span class="efp-duration-pill"><?php echo esc_html( (string) $event['duration_human'] ); ?></span>
@@ -353,21 +414,20 @@ final class CardRenderer {
 				if ( ! empty( $event['organizers'] ) ) {
 					echo '<div class="efp-card-block efp-card-organizers">';
 					echo '<h4>' . esc_html( Translator::t( 'organizer_heading', 'Organizado por', $lang ) ) . '</h4>';
-					echo '<div class="efp-org-list">';
+					echo '<div class="efp-logos-grid">';
 					foreach ( $event['organizers'] as $org ) {
-						echo '<div class="efp-org-item">';
-						if ( ! empty( $org['avatar'] ) ) {
-							echo '<img src="' . esc_url( (string) $org['avatar'] ) . '" alt="' . esc_attr( (string) $org['name'] ) . '" class="efp-org-avatar" />';
+						$logo = (string) ( $org['avatar'] ?? '' );
+						$name = (string) ( $org['name'] ?? '' );
+						$url  = (string) ( $org['website'] ?? '' );
+						$tag  = '' !== $url ? 'a' : 'div';
+						$attr = '' !== $url ? ' href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer"' : '';
+						echo '<' . $tag . ' class="efp-logo-tile" title="' . esc_attr( $name ) . '"' . $attr . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						if ( '' !== $logo ) {
+							echo '<img src="' . esc_url( $logo ) . '" alt="' . esc_attr( $name ) . '" class="efp-brand-logo-img" loading="lazy" />';
+						} else {
+							echo '<span class="efp-logo-fallback">' . esc_html( $name ) . '</span>';
 						}
-						echo '<div><strong>' . esc_html( (string) $org['name'] ) . '</strong>';
-						if ( ! empty( $org['email'] ) ) {
-							echo '<br><a href="mailto:' . esc_attr( (string) $org['email'] ) . '">' . esc_html( (string) $org['email'] ) . '</a>';
-						}
-						if ( ! empty( $org['phone'] ) ) {
-							$tel = preg_replace( '/[^0-9+]/', '', (string) $org['phone'] );
-							echo ' &middot; <a href="tel:' . esc_attr( (string) $tel ) . '" class="efp-phone-link">' . esc_html( (string) $org['phone'] ) . '</a>';
-						}
-						echo '</div></div>';
+						echo '</' . $tag . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					}
 					echo '</div></div>';
 				}
@@ -376,22 +436,21 @@ final class CardRenderer {
 			case 'vendors':
 				if ( ! empty( $event['vendors'] ) ) {
 					echo '<div class="efp-card-block efp-card-vendors">';
-					echo '<h4>&#127978; ' . esc_html__( 'Proveedores / Sponsors', 'eventflow-pro' ) . '</h4>';
-					echo '<div class="efp-org-list">';
+					echo '<h4>&#127978; ' . esc_html__( 'Sponsors / Auspiciadores', 'eventflow-pro' ) . '</h4>';
+					echo '<div class="efp-logos-grid">';
 					foreach ( $event['vendors'] as $vendor ) {
-						echo '<div class="efp-org-item">';
-						if ( ! empty( $vendor['logo'] ) ) {
-							echo '<img src="' . esc_url( (string) $vendor['logo'] ) . '" alt="' . esc_attr( (string) $vendor['name'] ) . '" class="efp-org-avatar" />';
+						$logo = (string) ( $vendor['logo'] ?? '' );
+						$name = (string) ( $vendor['name'] ?? '' );
+						$url  = (string) ( $vendor['website'] ?? '' );
+						$tag  = '' !== $url ? 'a' : 'div';
+						$attr = '' !== $url ? ' href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer"' : '';
+						echo '<' . $tag . ' class="efp-logo-tile" title="' . esc_attr( $name ) . '"' . $attr . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						if ( '' !== $logo ) {
+							echo '<img src="' . esc_url( $logo ) . '" alt="' . esc_attr( $name ) . '" class="efp-brand-logo-img" loading="lazy" />';
+						} else {
+							echo '<span class="efp-logo-fallback">' . esc_html( $name ) . '</span>';
 						}
-						echo '<div><strong>' . esc_html( (string) $vendor['name'] ) . '</strong>';
-						if ( ! empty( $vendor['website'] ) ) {
-							echo '<br><a href="' . esc_url( (string) $vendor['website'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( (string) $vendor['website'] ) . '</a>';
-						}
-						if ( ! empty( $vendor['phone'] ) ) {
-							$tel = preg_replace( '/[^0-9+]/', '', (string) $vendor['phone'] );
-							echo ' &middot; <a href="tel:' . esc_attr( (string) $tel ) . '" class="efp-phone-link">' . esc_html( (string) $vendor['phone'] ) . '</a>';
-						}
-						echo '</div></div>';
+						echo '</' . $tag . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					}
 					echo '</div></div>';
 				}

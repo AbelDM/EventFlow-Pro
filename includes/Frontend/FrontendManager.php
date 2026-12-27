@@ -236,7 +236,9 @@ final class FrontendManager {
 				'limit'         => 10,
 				'filters'       => 'yes',
 				'featured_only' => 'no',
+				'happening_now' => 'no',
 				'hide_past'     => 'no',
+				'past_only'     => 'no',
 				'members_only'  => 'no',
 				'month'         => 0,
 				'year'          => 0,
@@ -259,11 +261,13 @@ final class FrontendManager {
 		$lang          = sanitize_text_field( (string) $atts['lang'] );
 		$current_month = (int) $atts['month'] > 0 ? (int) $atts['month'] : (int) wp_date( 'n' );
 		$current_year  = (int) $atts['year'] > 0 ? (int) $atts['year'] : (int) wp_date( 'Y' );
+		$is_now        = 'yes' === $atts['happening_now'];
+		$is_past       = 'yes' === $atts['past_only'];
 
-		// For calendar grid views (fullcal, daily, weekly, yearly), scope by month/year unless list/tile/slider/map.
+		// For calendar grid views (fullcal, daily, weekly, yearly), scope by month/year unless happening_now or past_only.
 		$month_scoped_views = array( 'fullcal', 'daily', 'weekly' );
-		$query_month        = in_array( $view, $month_scoped_views, true ) ? $current_month : (int) $atts['month'];
-		$query_year         = in_array( $view, array_merge( $month_scoped_views, array( 'yearly' ) ), true ) ? $current_year : (int) $atts['year'];
+		$query_month        = ( ! $is_now && ! $is_past && in_array( $view, $month_scoped_views, true ) ) ? $current_month : (int) $atts['month'];
+		$query_year         = ( ! $is_now && ! $is_past && in_array( $view, array_merge( $month_scoped_views, array( 'yearly' ) ), true ) ) ? $current_year : (int) $atts['year'];
 
 		$result = EventQuery::query(
 			array(
@@ -273,12 +277,14 @@ final class FrontendManager {
 				'location'      => (string) $atts['location'],
 				'organizer'     => (string) $atts['organizer'],
 				'featured_only' => 'yes' === $atts['featured_only'],
+				'happening_now' => $is_now,
 				'hide_past'     => 'yes' === $atts['hide_past'],
+				'past_only'     => $is_past,
 				'exclude_ids'   => (string) $atts['exclude_ids'],
 				'limit'         => 'yearly' === $view || 'fullcal' === $view || 'map' === $view ? 100 : (int) $atts['limit'],
 				'page'          => 1,
 				'orderby'       => (string) $atts['orderby'],
-				'order'         => (string) $atts['order'],
+				'order'         => $is_past ? 'DESC' : (string) $atts['order'],
 			)
 		);
 
@@ -292,7 +298,9 @@ final class FrontendManager {
 			'location'      => (string) $atts['location'],
 			'organizer'     => (string) $atts['organizer'],
 			'featured_only' => 'yes' === $atts['featured_only'] ? 'yes' : 'no',
+			'happening_now' => $is_now ? 'yes' : 'no',
 			'hide_past'     => 'yes' === $atts['hide_past'] ? 'yes' : 'no',
+			'past_only'     => $is_past ? 'yes' : 'no',
 			'exclude_ids'   => (string) $atts['exclude_ids'],
 			'orderby'       => (string) $atts['orderby'],
 			'order'         => (string) $atts['order'],
@@ -327,6 +335,9 @@ final class FrontendManager {
 					</div>
 					<button type="button" class="efp-nav-btn" data-efp-next aria-label="<?php esc_attr_e( 'Mes siguiente', 'eventflow-pro' ); ?>">&rsaquo;</button>
 					<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm" data-efp-today><?php echo esc_html( Translator::t( 'today', 'Hoy', $lang ) ); ?></button>
+					<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm efp-past-toggle-btn <?php echo $is_past ? 'is-active' : ''; ?>" data-efp-toggle-past>
+						&#128337; <?php echo esc_html( Translator::t( 'view_past_events', 'Ver eventos pasados', $lang ) ); ?>
+					</button>
 				</div>
 
 				<div class="efp-view-switcher">
@@ -454,9 +465,16 @@ final class FrontendManager {
 		$order         = isset( $_POST['order'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['order'] ) ) : 'ASC';
 		$exclude_ids   = isset( $_POST['exclude_ids'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['exclude_ids'] ) ) : '';
 		$featured_only = isset( $_POST['featured_only'] ) && 'yes' === sanitize_key( wp_unslash( (string) $_POST['featured_only'] ) );
-		$hide_past     = ( isset( $_POST['hide_past'] ) && 'yes' === sanitize_key( wp_unslash( (string) $_POST['hide_past'] ) ) ) || 'upcoming' === $time_scope;
-		$past_only     = 'past' === $time_scope;
+		$happening_now = isset( $_POST['happening_now'] ) && 'yes' === sanitize_key( wp_unslash( (string) $_POST['happening_now'] ) );
+		$past_only     = ( isset( $_POST['past_only'] ) && 'yes' === sanitize_key( wp_unslash( (string) $_POST['past_only'] ) ) ) || 'past' === $time_scope;
+		$hide_past     = ! $past_only && ( ( isset( $_POST['hide_past'] ) && 'yes' === sanitize_key( wp_unslash( (string) $_POST['hide_past'] ) ) ) || 'upcoming' === $time_scope );
 		$interaction   = isset( $_POST['interaction'] ) ? sanitize_key( wp_unslash( (string) $_POST['interaction'] ) ) : '';
+
+		// When browsing past events (previous month backwards) or happening_now, ignore month/year grid bounds.
+		if ( $past_only || $happening_now ) {
+			$month = 0;
+			$year  = 0;
+		}
 
 		$result = EventQuery::query(
 			array(
@@ -469,13 +487,14 @@ final class FrontendManager {
 				'search'        => $search,
 				'price_filter'  => $price_filter,
 				'featured_only' => $featured_only,
+				'happening_now' => $happening_now,
 				'hide_past'     => $hide_past,
 				'past_only'     => $past_only,
 				'exclude_ids'   => $exclude_ids,
 				'limit'         => in_array( $view, array( 'fullcal', 'yearly', 'map' ), true ) ? 100 : $limit,
 				'page'          => $page,
 				'orderby'       => $orderby,
-				'order'         => $order,
+				'order'         => $past_only ? 'DESC' : $order,
 			)
 		);
 
@@ -521,10 +540,17 @@ final class FrontendManager {
 			wp_send_json_error( array( 'message' => __( 'Evento no encontrado.', 'eventflow-pro' ) ), 404 );
 		}
 
-		$event = EventQuery::hydrate( $post );
-		$html  = '<div class="efp-modal-header" style="--efp-event-color:' . esc_attr( (string) $event['color'] ) . ';">'
+		$event     = EventQuery::hydrate( $post );
+		$inst      = $event['instance'];
+		$date_line = (string) ( $inst['start_date_dmy'] ?? $inst['start_date'] ) . ' ' . (string) $inst['start_time'];
+		$fin_badge = ! empty( $event['is_finished'] )
+			? '<span class="efp-pill-badge efp-pill-finished" style="margin-bottom:6px;display:inline-block;">' . esc_html( Translator::t( 'status_finished', 'FINALIZADO', $lang ) ) . '</span>'
+			: '';
+
+		$html = '<div class="efp-modal-header" style="--efp-event-color:' . esc_attr( (string) $event['color'] ) . ';">'
+			. $fin_badge
 			. '<h2>' . esc_html( (string) $event['title'] ) . '</h2>'
-			. ( ! empty( $event['subtitle'] ) ? '<p>' . esc_html( (string) $event['subtitle'] ) . '</p>' : '' )
+			. '<p>' . esc_html( $date_line ) . ( ! empty( $event['subtitle'] ) ? ' &middot; ' . esc_html( (string) $event['subtitle'] ) : '' ) . '</p>'
 			. '</div><div class="efp-eventcard-inner">' . CardRenderer::render_card_body( $event, $lang ) . '</div>';
 
 		wp_send_json_success( array( 'html' => $html ) );
@@ -555,6 +581,8 @@ final class FrontendManager {
 		$show_share  = (bool) $opts->get( 'single_show_share_buttons', true );
 		$back_url    = trim( (string) $opts->get( 'single_back_to_calendar_url', '' ) );
 		$inst        = $event['instance'];
+		$start_dmy   = (string) ( $inst['start_date_dmy'] ?? $inst['start_date'] );
+		$end_dmy     = (string) ( $inst['end_date_dmy'] ?? $inst['end_date'] );
 		$share_url   = rawurlencode( (string) $event['permalink'] );
 		$share_title = rawurlencode( (string) $event['title'] );
 
@@ -572,9 +600,13 @@ final class FrontendManager {
 			<?php if ( $show_hero ) : ?>
 				<header class="efp-single-hero">
 					<div class="efp-single-hero-meta">
-						<span class="efp-pill-badge efp-pill-status-<?php echo esc_attr( (string) $event['status'] ); ?>">
-							<?php echo esc_html( Translator::t( 'status_' . $event['status'], ucfirst( (string) $event['status'] ), $lang ) ); ?>
-						</span>
+						<?php if ( ! empty( $event['is_finished'] ) ) : ?>
+							<span class="efp-pill-badge efp-pill-finished"><?php echo esc_html( Translator::t( 'status_finished', 'FINALIZADO', $lang ) ); ?></span>
+						<?php else : ?>
+							<span class="efp-pill-badge efp-pill-status-<?php echo esc_attr( (string) $event['status'] ); ?>">
+								<?php echo esc_html( Translator::t( 'status_' . $event['status'], ucfirst( (string) $event['status'] ), $lang ) ); ?>
+							</span>
+						<?php endif; ?>
 						<?php if ( ! empty( $event['duration_human'] ) ) : ?>
 							<span class="efp-version-pill"><?php echo esc_html( (string) $event['duration_human'] ); ?></span>
 						<?php endif; ?>
@@ -595,8 +627,8 @@ final class FrontendManager {
 					<aside class="efp-single-sidebar">
 						<div class="efp-card-block">
 							<h4>&#128197; <?php esc_html_e( 'Resumen del Evento', 'eventflow-pro' ); ?></h4>
-							<p><strong><?php esc_html_e( 'Inicio:', 'eventflow-pro' ); ?></strong> <?php echo esc_html( $inst['start_date'] . ' ' . $inst['start_time'] ); ?></p>
-							<p><strong><?php esc_html_e( 'Fin:', 'eventflow-pro' ); ?></strong> <?php echo esc_html( $inst['end_date'] . ' ' . $inst['end_time'] ); ?></p>
+							<p><strong><?php esc_html_e( 'Inicio:', 'eventflow-pro' ); ?></strong> <?php echo esc_html( $start_dmy . ' ' . $inst['start_time'] ); ?></p>
+							<p><strong><?php esc_html_e( 'Fin:', 'eventflow-pro' ); ?></strong> <?php echo esc_html( $end_dmy . ' ' . $inst['end_time'] ); ?></p>
 							<p><strong><?php esc_html_e( 'Zona horaria:', 'eventflow-pro' ); ?></strong> <?php echo esc_html( (string) $inst['timezone'] ); ?></p>
 							<?php if ( ! empty( $event['location']['name'] ) ) : ?>
 								<p><strong><?php esc_html_e( 'Ubicación:', 'eventflow-pro' ); ?></strong> <?php echo esc_html( (string) $event['location']['name'] ); ?></p>

@@ -3,7 +3,7 @@
  * Plugin Name:       EventFlow Pro
  * Plugin URI:        https://wa.me/51994447715
  * Description:       Plataforma empresarial de gestión de eventos para WordPress con arquitectura modular, vistas avanzadas, ticketing WooCommerce, RSVP, mapas interactivos, check-in QR, API REST y actualizaciones automáticas desde GitHub.
- * Version:           1.2.0
+ * Version:           1.3.0
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Author:            Abel Daza
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EFP_VERSION', '1.2.0' );
+define( 'EFP_VERSION', '1.3.0' );
 define( 'EFP_DB_VERSION', '1.0.0' );
 define( 'EFP_MIN_PHP', '8.2' );
 define( 'EFP_MIN_WP', '6.4' );

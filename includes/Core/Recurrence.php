@@ -185,12 +185,27 @@ final class Recurrence {
 			'start_iso'       => $start->format( DATE_ATOM ),
 			'end_iso'         => $end->format( DATE_ATOM ),
 			'start_date'      => $start->format( 'Y-m-d' ),
+			'start_date_dmy'  => $start->format( 'd/m/Y' ),
 			'start_time'      => $start->format( 'H:i' ),
 			'end_date'        => $end->format( 'Y-m-d' ),
+			'end_date_dmy'    => $end->format( 'd/m/Y' ),
 			'end_time'        => $end->format( 'H:i' ),
 			'timezone'        => $tz_name,
 			'duration_mode'   => $duration,
 		);
+	}
+
+	/**
+	 * Format a timestamp in strict Day/Month/Year order (e.g. 27/12/2026 18:00).
+	 */
+	public static function format_dmy( int $timestamp, string $tz_name = '', bool $with_time = true ): string {
+		if ( $timestamp <= 0 ) {
+			return '';
+		}
+		$tz = self::resolve_timezone( $tz_name );
+		$dt = ( new DateTimeImmutable( '@' . $timestamp ) )->setTimezone( $tz );
+
+		return $with_time ? $dt->format( 'd/m/Y H:i' ) : $dt->format( 'd/m/Y' );
 	}
 
 	/**

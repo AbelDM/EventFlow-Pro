@@ -86,9 +86,13 @@
 
 		try {
 			const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-			const fmt = new Intl.DateTimeFormat(undefined, {
-				dateStyle: 'medium',
-				timeStyle: 'short',
+			const fmt = new Intl.DateTimeFormat('es-PE', {
+				day: '2-digit',
+				month: '2-digit',
+				year: 'numeric',
+				hour: '2-digit',
+				minute: '2-digit',
+				hour12: false,
 				timeZone: userTz,
 			});
 			const startStr = fmt.format(new Date(startIso));
@@ -111,13 +115,16 @@
 		state.page = 1;
 		state.search = '';
 		state.price_filter = '';
-		state.time_scope = 'all';
+		state.time_scope = state.time_scope || 'all';
+		state.happening_now = state.happening_now || 'no';
+		state.past_only = state.past_only || 'no';
 
 		const bodyEl = cal.querySelector('[data-efp-body]');
 		const footerEl = cal.querySelector('[data-efp-footer]');
 		const loadMoreBtn = cal.querySelector('[data-efp-load-more]');
 		const monthSel = cal.querySelector('.efp-jumper-month');
 		const yearSel = cal.querySelector('.efp-jumper-year');
+		const pastBtn = cal.querySelector('[data-efp-toggle-past]');
 		const modal = cal.querySelector('[data-efp-modal]');
 		const modalContent = cal.querySelector('[data-efp-modal-content]');
 
@@ -148,6 +155,8 @@
 				exclude_ids: state.exclude_ids || '',
 				featured_only: state.featured_only || 'no',
 				hide_past: state.hide_past || 'no',
+				happening_now: state.happening_now || 'no',
+				past_only: state.past_only || 'no',
 				interaction: state.interaction || '',
 				append: append ? '1' : '0',
 			});
@@ -200,8 +209,20 @@
 			if (yearSel) yearSel.value = String(state.year);
 		}
 
-		// Navigation: Prev / Next / Today / Month Jumper
+		function clearPastMode() {
+			if (state.past_only === 'yes') {
+				state.past_only = 'no';
+				if (pastBtn) {
+					pastBtn.classList.remove('is-active');
+					pastBtn.setAttribute('aria-pressed', 'false');
+				}
+			}
+		}
+
+		// Navigation: Prev / Next / Today / Ver eventos pasados / Month Jumper
 		cal.querySelector('[data-efp-prev]')?.addEventListener('click', () => {
+			clearPastMode();
+			state.happening_now = 'no';
 			state.month = Number(state.month) - 1;
 			if (state.month < 1) {
 				state.month = 12;
@@ -212,6 +233,8 @@
 		});
 
 		cal.querySelector('[data-efp-next]')?.addEventListener('click', () => {
+			clearPastMode();
+			state.happening_now = 'no';
 			state.month = Number(state.month) + 1;
 			if (state.month > 12) {
 				state.month = 1;
@@ -222,6 +245,8 @@
 		});
 
 		cal.querySelector('[data-efp-today]')?.addEventListener('click', () => {
+			clearPastMode();
+			state.happening_now = 'no';
 			const now = new Date();
 			state.month = now.getMonth() + 1;
 			state.year = now.getFullYear();
@@ -229,15 +254,42 @@
 			fetchCalendar(false);
 		});
 
+		pastBtn?.addEventListener('click', () => {
+			const nextActive = state.past_only !== 'yes';
+			state.past_only = nextActive ? 'yes' : 'no';
+			if (nextActive) {
+				state.happening_now = 'no';
+			}
+			pastBtn.classList.toggle('is-active', nextActive);
+			pastBtn.setAttribute('aria-pressed', nextActive ? 'true' : 'false');
+			fetchCalendar(false);
+		});
+
 		monthSel?.addEventListener('change', () => {
+			clearPastMode();
+			state.happening_now = 'no';
 			state.month = Number(monthSel.value);
 			fetchCalendar(false);
 		});
 
 		yearSel?.addEventListener('change', () => {
+			clearPastMode();
+			state.happening_now = 'no';
 			state.year = Number(yearSel.value);
 			fetchCalendar(false);
 		});
+
+		// EventON-style collapsible filter drawer
+		const filterToggleBtn = cal.querySelector('[data-efp-toggle-filters]');
+		const filterDrawer = cal.querySelector('[data-efp-filters-drawer]');
+		if (filterToggleBtn && filterDrawer) {
+			filterToggleBtn.addEventListener('click', () => {
+				const open = filterDrawer.hidden;
+				filterDrawer.hidden = !open;
+				filterToggleBtn.classList.toggle('is-open', open);
+				filterToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+			});
+		}
 
 		// View switcher
 		cal.querySelectorAll('[data-efp-view]').forEach((btn) => {
