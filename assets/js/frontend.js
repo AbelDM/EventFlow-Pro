@@ -143,7 +143,9 @@
 				search: state.search || '',
 				price_filter: state.price_filter || '',
 				time_scope: state.time_scope || 'all',
+				orderby: state.orderby || 'start_ts',
 				order: state.order || 'ASC',
+				exclude_ids: state.exclude_ids || '',
 				featured_only: state.featured_only || 'no',
 				hide_past: state.hide_past || 'no',
 				interaction: state.interaction || '',
@@ -538,5 +540,70 @@
 		overlay.innerHTML = '<img src="' + src.replace(/"/g, '&quot;') + '" alt="" />';
 		overlay.addEventListener('click', () => overlay.remove());
 		document.body.appendChild(overlay);
+	});
+})();
+
+/**
+ * EventFlow Pro v1.1.0 (EventON 5.1.3 parity) — Frontend Enhancements
+ * Auto-local timezone on load, Full-screen Expandable Map Lightbox, and Colored Category Filter Pills.
+ */
+(function () {
+	'use strict';
+
+	// 1. Auto-render local visitor timezone on load (EventON 5.1)
+	function hydrateAutoLocalTimes(scope) {
+		scope.querySelectorAll('.efp-local-tz-btn[data-auto-local="1"]').forEach((btn) => {
+			if (btn.dataset.autoDone === '1') return;
+			btn.dataset.autoDone = '1';
+			btn.click();
+		});
+	}
+	hydrateAutoLocalTimes(document);
+
+	// 2. Colored Category Filter Pills -> sync with category filter select (EventON 5.0)
+	document.addEventListener('click', (e) => {
+		const pill = e.target.closest('[data-efp-cat-pill]');
+		if (!pill) return;
+		const cal = pill.closest('[data-efp-calendar]');
+		if (!cal) return;
+		const slug = pill.dataset.efpCatPill || '';
+		cal.querySelectorAll('[data-efp-cat-pill]').forEach((p) => p.classList.toggle('is-active', p === pill));
+		const catSelect = cal.querySelector('[data-efp-filter="category"]');
+		if (catSelect) {
+			catSelect.value = slug;
+			catSelect.dispatchEvent(new Event('change', { bubbles: true }));
+		}
+	});
+
+	// 3. Expand Event Map in Full-Page Lightbox (EventON 5.0)
+	document.addEventListener('click', (e) => {
+		const btn = e.target.closest('[data-efp-expand-map]');
+		if (!btn || typeof window.L === 'undefined') return;
+		const lat = parseFloat(btn.dataset.lat || '');
+		const lng = parseFloat(btn.dataset.lng || '');
+		const title = btn.dataset.title || '';
+		if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+		const overlay = document.createElement('div');
+		overlay.className = 'efp-map-lightbox';
+		overlay.innerHTML =
+			'<div class="efp-map-lightbox-box">' +
+			'<button type="button" class="efp-map-lightbox-close" aria-label="Cerrar">&times;</button>' +
+			'<div class="efp-map-lightbox-canvas" style="width:100%;height:100%;"></div>' +
+			'</div>';
+
+		overlay.addEventListener('click', (ev) => {
+			if (ev.target === overlay || ev.target.classList.contains('efp-map-lightbox-close')) {
+				overlay.remove();
+			}
+		});
+
+		document.body.appendChild(overlay);
+		const canvas = overlay.querySelector('.efp-map-lightbox-canvas');
+		const map = window.L.map(canvas).setView([lat, lng], 15);
+		window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+			attribution: '&copy; OpenStreetMap contributors',
+		}).addTo(map);
+		window.L.marker([lat, lng]).addTo(map).bindPopup(title).openPopup();
 	});
 })();

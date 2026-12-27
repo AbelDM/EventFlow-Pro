@@ -1141,3 +1141,149 @@
 	font-size: 16px;
 	margin-right: 2px;
 }
+
+/* EventFlow Pro v1.1.0 (EventON 5.1.3 parity) — UI Enhancements */
+.efp-event-item .efp-eventtop {
+	color: var(--efp-eventtop-text, inherit);
+}
+
+.efp-event-item .efp-event-title {
+	color: var(--efp-eventtop-text, var(--efp-text));
+}
+
+.efp-top-thumb {
+	width: 56px;
+	height: 56px;
+	border-radius: 10px;
+	overflow: hidden;
+	flex-shrink: 0;
+}
+
+.efp-top-thumb img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.efp-duration-pill {
+	display: inline-block;
+	padding: 2px 7px;
+	border-radius: 999px;
+	background: rgba(37, 99, 235, 0.12);
+	color: var(--efp-primary);
+	font-size: 11px;
+	font-weight: 700;
+	margin-left: 4px;
+}
+
+.efp-checkin-time-line {
+	margin-top: 6px;
+	font-size: 12px;
+	color: var(--efp-muted);
+}
+
+.efp-cat-icon {
+	font-size: 13px;
+	width: 13px;
+	height: 13px;
+	line-height: 1;
+	vertical-align: middle;
+	margin-right: 3px;
+}
+
+.efp-color-cat-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.efp-color-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 11px;
+	border-radius: 999px;
+	border: 1px solid var(--efp-border);
+	background: #fff;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+	color: var(--efp-text);
+	transition: all 0.15s ease;
+}
+
+.efp-color-pill .efp-pill-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--efp-pill-color, var(--efp-primary));
+	display: inline-block;
+}
+
+.efp-color-pill.is-active {
+	background: var(--efp-pill-color, var(--efp-primary));
+	border-color: transparent;
+	color: #fff;
+}
+
+.efp-color-pill.is-active .efp-pill-dot {
+	background: #fff;
+}
+
+.efp-cm-row {
+	padding: 6px 0;
+	border-bottom: 1px solid var(--efp-border);
+	font-size: 13px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.efp-cm-row:last-child {
+	border-bottom: 0;
+}
+
+.efp-phone-link {
+	color: var(--efp-primary);
+	text-decoration: none;
+	font-weight: 600;
+}
+
+.efp-map-lightbox {
+	position: fixed;
+	inset: 0;
+	z-index: 100002;
+	background: rgba(15, 23, 42, 0.82);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 20px;
+}
+
+.efp-map-lightbox-box {
+	position: relative;
+	width: 92vw;
+	max-width: 980px;
+	height: 78vh;
+	background: #fff;
+	border-radius: 14px;
+	overflow: hidden;
+	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.efp-map-lightbox-close {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	z-index: 1001;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	border: 0;
+	background: #0f172a;
+	color: #fff;
+	font-size: 22px;
+	cursor: pointer;
+}

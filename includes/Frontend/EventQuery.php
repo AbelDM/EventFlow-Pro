@@ -37,15 +37,18 @@ final class EventQuery {
 			'hide_past'     => false,
 			'past_only'     => false,
 			'price_filter'  => '', // '' | 'free' | 'paid'
+			'exclude_ids'   => '',
 			'limit'         => 10,
 			'page'          => 1,
+			'orderby'       => 'start_ts', // start_ts | end_ts
 			'order'         => 'ASC',
 		);
 
-		$args  = wp_parse_args( $args, $defaults );
-		$limit = max( 1, min( 100, (int) $args['limit'] ) );
-		$page  = max( 1, (int) $args['page'] );
-		$order = 'DESC' === strtoupper( (string) $args['order'] ) ? 'DESC' : 'ASC';
+		$args     = wp_parse_args( $args, $defaults );
+		$limit    = max( 1, min( 100, (int) $args['limit'] ) );
+		$page     = max( 1, (int) $args['page'] );
+		$order    = 'DESC' === strtoupper( (string) $args['order'] ) ? 'DESC' : 'ASC';
+		$meta_key = 'end_ts' === sanitize_key( (string) $args['orderby'] ) ? '_efp_end_ts' : '_efp_start_ts';
 
 		$tax_query  = array();
 		$meta_query = array();
@@ -126,16 +129,24 @@ final class EventQuery {
 			);
 		}
 
+		// Security (EventON 5.1.3): strictly publish-only, exclude private/drafts and excluded IDs.
+		$exclude = array_values( array_filter( array_map( 'absint', explode( ',', (string) $args['exclude_ids'] ) ) ) );
+
 		$query_args = array(
 			'post_type'      => PostTypes::CPT,
 			'post_status'    => 'publish',
+			'has_password'   => false,
 			'posts_per_page' => $limit,
 			'paged'          => $page,
 			's'              => sanitize_text_field( (string) $args['search'] ),
-			'meta_key'       => '_efp_start_ts',
+			'meta_key'       => $meta_key,
 			'orderby'        => 'meta_value_num',
 			'order'          => $order,
 		);
+
+		if ( ! empty( $exclude ) ) {
+			$query_args['post__not_in'] = $exclude;
+		}
 
 		if ( ! empty( $tax_query ) ) {
 			$tax_query['relation']   = 'AND';
@@ -222,6 +233,7 @@ final class EventQuery {
 				'name'    => $loc->name,
 				'slug'    => $loc->slug,
 				'address' => (string) get_term_meta( $loc->term_id, '_efp_address', true ),
+				'phone'   => (string) get_term_meta( $loc->term_id, '_efp_phone', true ),
 				'lat'     => (string) get_term_meta( $loc->term_id, '_efp_lat', true ),
 				'lng'     => (string) get_term_meta( $loc->term_id, '_efp_lng', true ),
 				'link'    => (string) get_term_meta( $loc->term_id, '_efp_link', true ),
@@ -243,6 +255,21 @@ final class EventQuery {
 			}
 		}
 
+		$vendors      = array();
+		$vendor_terms = get_the_terms( $id, PostTypes::TAX_VENDOR );
+		if ( is_array( $vendor_terms ) ) {
+			foreach ( $vendor_terms as $v ) {
+				$vendors[] = array(
+					'id'      => $v->term_id,
+					'name'    => $v->name,
+					'email'   => (string) get_term_meta( $v->term_id, '_efp_email', true ),
+					'phone'   => (string) get_term_meta( $v->term_id, '_efp_phone', true ),
+					'website' => (string) get_term_meta( $v->term_id, '_efp_website', true ),
+					'logo'    => (string) get_term_meta( $v->term_id, '_efp_logo', true ),
+				);
+			}
+		}
+
 		$price_display = trim( (string) get_post_meta( $id, '_efp_price_display', true ) );
 		$numeric_price = (float) preg_replace( '/[^0-9.]/', '', $price_display );
 		$is_free       = '' === $price_display || 0.0 === $numeric_price || str_contains( strtolower( $price_display ), 'gratis' ) || str_contains( strtolower( $price_display ), 'free' );
@@ -255,42 +282,79 @@ final class EventQuery {
 			$color = '#2563eb';
 		}
 
-		$faqs       = get_post_meta( $id, '_efp_faqs', true );
-		$highlights = get_post_meta( $id, '_efp_highlights', true );
-		$related    = get_post_meta( $id, '_efp_related_events', true );
+		$faqs        = get_post_meta( $id, '_efp_faqs', true );
+		$highlights  = get_post_meta( $id, '_efp_highlights', true );
+		$related     = get_post_meta( $id, '_efp_related_events', true );
+		$custom_meta = get_post_meta( $id, '_efp_custom_meta', true );
+
+		$dur_seconds    = max( 0, (int) $primary['end_ts'] - (int) $primary['start_ts'] );
+		$duration_human = self::format_duration( $dur_seconds );
 
 		return array(
-			'id'               => $id,
-			'title'            => get_the_title( $id ),
-			'subtitle'         => (string) get_post_meta( $id, '_efp_subtitle', true ),
-			'permalink'        => (string) get_permalink( $id ),
-			'excerpt'          => wp_strip_all_tags( (string) ( $post->post_excerpt ?: wp_trim_words( $post->post_content, 28 ) ) ),
-			'content'          => apply_filters( 'the_content', $post->post_content ),
-			'thumbnail'        => (string) get_the_post_thumbnail_url( $id, 'large' ),
-			'color'            => $color,
-			'featured'         => (bool) get_post_meta( $id, '_efp_featured', true ),
-			'status'           => (string) get_post_meta( $id, '_efp_event_status', true ) ?: 'scheduled',
-			'status_reason'    => (string) get_post_meta( $id, '_efp_status_reason', true ),
-			'interaction'      => (string) get_post_meta( $id, '_efp_interaction', true ) ?: 'default',
-			'external_url'     => (string) get_post_meta( $id, '_efp_external_url', true ),
-			'price_display'    => $price_display,
-			'is_free'          => $is_free,
-			'attendance_mode'  => (string) get_post_meta( $id, '_efp_attendance_mode', true ) ?: 'in_person',
-			'virtual_platform' => (string) get_post_meta( $id, '_efp_virtual_platform', true ) ?: 'zoom',
-			'virtual_url'      => (string) get_post_meta( $id, '_efp_virtual_url', true ),
-			'virtual_passcode' => (string) get_post_meta( $id, '_efp_virtual_passcode', true ),
-			'virtual_access'   => (string) get_post_meta( $id, '_efp_virtual_access', true ) ?: 'public',
-			'highlights'       => is_array( $highlights ) ? $highlights : array(),
-			'health_notes'     => (string) get_post_meta( $id, '_efp_health_notes', true ),
-			'faqs'             => is_array( $faqs ) ? $faqs : array(),
-			'related_ids'      => is_array( $related ) ? array_map( 'intval', $related ) : array(),
-			'categories'       => $categories,
-			'location'         => $location,
-			'organizers'       => $organizers,
-			'instance'         => $primary,
-			'instances'        => $instances,
-			'ics_url'          => Recurrence::get_ics_url( $id, (int) $primary['repeat_interval'] ),
-			'gcal_url'         => Recurrence::get_google_calendar_url( $id, (int) $primary['repeat_interval'] ),
+			'id'                  => $id,
+			'title'               => get_the_title( $id ),
+			'subtitle'            => (string) get_post_meta( $id, '_efp_subtitle', true ),
+			'permalink'           => (string) get_permalink( $id ),
+			'excerpt'             => wp_strip_all_tags( (string) ( $post->post_excerpt ?: wp_trim_words( $post->post_content, 28 ) ) ),
+			'content'             => apply_filters( 'the_content', $post->post_content ),
+			'thumbnail'           => (string) get_the_post_thumbnail_url( $id, 'large' ),
+			'custom_thumb'        => (string) get_post_meta( $id, '_efp_custom_thumb_url', true ),
+			'color'               => $color,
+			'eventtop_text_color' => (string) get_post_meta( $id, '_efp_eventtop_text_color', true ),
+			'hide_single_title'   => (bool) get_post_meta( $id, '_efp_hide_single_title', true ),
+			'checkin_time'        => (string) get_post_meta( $id, '_efp_checkin_time', true ),
+			'duration_human'      => $duration_human,
+			'featured'            => (bool) get_post_meta( $id, '_efp_featured', true ),
+			'status'              => (string) get_post_meta( $id, '_efp_event_status', true ) ?: 'scheduled',
+			'status_reason'       => (string) get_post_meta( $id, '_efp_status_reason', true ),
+			'interaction'         => (string) get_post_meta( $id, '_efp_interaction', true ) ?: 'default',
+			'external_url'        => (string) get_post_meta( $id, '_efp_external_url', true ),
+			'price_display'       => $price_display,
+			'is_free'             => $is_free,
+			'attendance_mode'     => (string) get_post_meta( $id, '_efp_attendance_mode', true ) ?: 'in_person',
+			'virtual_platform'    => (string) get_post_meta( $id, '_efp_virtual_platform', true ) ?: 'zoom',
+			'virtual_url'         => (string) get_post_meta( $id, '_efp_virtual_url', true ),
+			'virtual_passcode'    => (string) get_post_meta( $id, '_efp_virtual_passcode', true ),
+			'virtual_access'      => (string) get_post_meta( $id, '_efp_virtual_access', true ) ?: 'public',
+			'highlights'          => is_array( $highlights ) ? $highlights : array(),
+			'health_notes'        => (string) get_post_meta( $id, '_efp_health_notes', true ),
+			'faqs'                => is_array( $faqs ) ? $faqs : array(),
+			'custom_meta'         => is_array( $custom_meta ) ? $custom_meta : array(),
+			'related_ids'         => is_array( $related ) ? array_map( 'intval', $related ) : array(),
+			'categories'          => $categories,
+			'location'            => $location,
+			'organizers'          => $organizers,
+			'vendors'             => $vendors,
+			'instance'            => $primary,
+			'instances'           => $instances,
+			'ics_url'             => Recurrence::get_ics_url( $id, (int) $primary['repeat_interval'] ),
+			'gcal_url'            => Recurrence::get_google_calendar_url( $id, (int) $primary['repeat_interval'] ),
 		);
+	}
+
+	/**
+	 * Convert seconds into a concise human-readable duration (e.g. "2h 30m", "3 días").
+	 */
+	public static function format_duration( int $seconds ): string {
+		if ( $seconds <= 0 ) {
+			return '';
+		}
+		$days    = intdiv( $seconds, DAY_IN_SECONDS );
+		$seconds %= DAY_IN_SECONDS;
+		$hours   = intdiv( $seconds, HOUR_IN_SECONDS );
+		$mins    = intdiv( $seconds % HOUR_IN_SECONDS, MINUTE_IN_SECONDS );
+
+		$parts = array();
+		if ( $days > 0 ) {
+			$parts[] = $days . 'd';
+		}
+		if ( $hours > 0 ) {
+			$parts[] = $hours . 'h';
+		}
+		if ( $mins > 0 && $days === 0 ) {
+			$parts[] = $mins . 'm';
+		}
+
+		return implode( ' ', $parts );
 	}
 }

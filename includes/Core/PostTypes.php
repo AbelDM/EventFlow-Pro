@@ -282,6 +282,14 @@ final class PostTypes {
 			<input type="text" name="efp_loc_address" id="efp_loc_address" placeholder="Av. Javier Prado Este 123, Lima" />
 		</div>
 		<div class="form-field">
+			<label for="efp_loc_phone"><?php esc_html_e( 'Teléfono de la ubicación (enlace clicable)', 'eventflow-pro' ); ?></label>
+			<input type="text" name="efp_loc_phone" id="efp_loc_phone" placeholder="+51 1 234 5678" />
+		</div>
+		<div class="form-field">
+			<label><?php esc_html_e( 'Seleccionar ubicación en el mapa (haz clic para capturar Lat/Lng)', 'eventflow-pro' ); ?></label>
+			<div id="efp-loc-map-picker" data-lat="-12.046374" data-lng="-77.042793" style="height:220px;border-radius:8px;border:1px solid #cbd5e1;margin-top:6px;"></div>
+		</div>
+		<div class="form-field">
 			<label for="efp_loc_lat"><?php esc_html_e( 'Latitud (OSM / Google Maps)', 'eventflow-pro' ); ?></label>
 			<input type="text" name="efp_loc_lat" id="efp_loc_lat" placeholder="-12.046374" />
 		</div>
@@ -302,6 +310,7 @@ final class PostTypes {
 
 	public function render_location_edit_fields( \WP_Term $term ): void {
 		$address = (string) get_term_meta( $term->term_id, '_efp_address', true );
+		$phone   = (string) get_term_meta( $term->term_id, '_efp_phone', true );
 		$lat     = (string) get_term_meta( $term->term_id, '_efp_lat', true );
 		$lng     = (string) get_term_meta( $term->term_id, '_efp_lng', true );
 		$link    = (string) get_term_meta( $term->term_id, '_efp_link', true );
@@ -311,6 +320,14 @@ final class PostTypes {
 		<tr class="form-field">
 			<th scope="row"><label for="efp_loc_address"><?php esc_html_e( 'Dirección completa', 'eventflow-pro' ); ?></label></th>
 			<td><input type="text" name="efp_loc_address" id="efp_loc_address" value="<?php echo esc_attr( $address ); ?>" class="regular-text" /></td>
+		</tr>
+		<tr class="form-field">
+			<th scope="row"><label for="efp_loc_phone"><?php esc_html_e( 'Teléfono de la ubicación', 'eventflow-pro' ); ?></label></th>
+			<td><input type="text" name="efp_loc_phone" id="efp_loc_phone" value="<?php echo esc_attr( $phone ); ?>" class="regular-text" /></td>
+		</tr>
+		<tr class="form-field">
+			<th scope="row"><label><?php esc_html_e( 'Seleccionar en mapa', 'eventflow-pro' ); ?></label></th>
+			<td><div id="efp-loc-map-picker" data-lat="<?php echo esc_attr( '' !== $lat ? $lat : '-12.046374' ); ?>" data-lng="<?php echo esc_attr( '' !== $lng ? $lng : '-77.042793' ); ?>" style="height:240px;max-width:520px;border-radius:8px;border:1px solid #cbd5e1;"></div></td>
 		</tr>
 		<tr class="form-field">
 			<th scope="row"><label for="efp_loc_lat"><?php esc_html_e( 'Latitud', 'eventflow-pro' ); ?></label></th>
@@ -337,6 +354,7 @@ final class PostTypes {
 		}
 		$map = array(
 			'efp_loc_address' => array( '_efp_address', 'sanitize_text_field' ),
+			'efp_loc_phone'   => array( '_efp_phone', 'sanitize_text_field' ),
 			'efp_loc_lat'     => array( '_efp_lat', 'sanitize_text_field' ),
 			'efp_loc_lng'     => array( '_efp_lng', 'sanitize_text_field' ),
 			'efp_loc_link'    => array( '_efp_link', 'esc_url_raw' ),
@@ -421,12 +439,20 @@ final class PostTypes {
 	}
 
 	// -------------------------------------------------------------------------
-	// Term Meta: Event Vendor (Website, Logo)
+	// Term Meta: Event Vendor (Website, Logo, Email, Phone)
 	// -------------------------------------------------------------------------
 
 	public function render_vendor_add_fields(): void {
 		wp_nonce_field( 'efp_term_meta_nonce', 'efp_term_nonce' );
 		?>
+		<div class="form-field">
+			<label for="efp_vendor_email"><?php esc_html_e( 'Correo de contacto', 'eventflow-pro' ); ?></label>
+			<input type="email" name="efp_vendor_email" id="efp_vendor_email" />
+		</div>
+		<div class="form-field">
+			<label for="efp_vendor_phone"><?php esc_html_e( 'Teléfono de contacto', 'eventflow-pro' ); ?></label>
+			<input type="text" name="efp_vendor_phone" id="efp_vendor_phone" />
+		</div>
 		<div class="form-field">
 			<label for="efp_vendor_website"><?php esc_html_e( 'Sitio web del proveedor', 'eventflow-pro' ); ?></label>
 			<input type="url" name="efp_vendor_website" id="efp_vendor_website" />
@@ -439,10 +465,20 @@ final class PostTypes {
 	}
 
 	public function render_vendor_edit_fields( \WP_Term $term ): void {
+		$email   = (string) get_term_meta( $term->term_id, '_efp_email', true );
+		$phone   = (string) get_term_meta( $term->term_id, '_efp_phone', true );
 		$website = (string) get_term_meta( $term->term_id, '_efp_website', true );
 		$logo    = (string) get_term_meta( $term->term_id, '_efp_logo', true );
 		wp_nonce_field( 'efp_term_meta_nonce', 'efp_term_nonce' );
 		?>
+		<tr class="form-field">
+			<th scope="row"><label for="efp_vendor_email"><?php esc_html_e( 'Correo de contacto', 'eventflow-pro' ); ?></label></th>
+			<td><input type="email" name="efp_vendor_email" id="efp_vendor_email" value="<?php echo esc_attr( $email ); ?>" class="regular-text" /></td>
+		</tr>
+		<tr class="form-field">
+			<th scope="row"><label for="efp_vendor_phone"><?php esc_html_e( 'Teléfono de contacto', 'eventflow-pro' ); ?></label></th>
+			<td><input type="text" name="efp_vendor_phone" id="efp_vendor_phone" value="<?php echo esc_attr( $phone ); ?>" class="regular-text" /></td>
+		</tr>
 		<tr class="form-field">
 			<th scope="row"><label for="efp_vendor_website"><?php esc_html_e( 'Sitio web del proveedor', 'eventflow-pro' ); ?></label></th>
 			<td><input type="url" name="efp_vendor_website" id="efp_vendor_website" value="<?php echo esc_attr( $website ); ?>" class="regular-text" /></td>
@@ -457,6 +493,12 @@ final class PostTypes {
 	public function save_vendor_meta( int $term_id ): void {
 		if ( ! $this->verify_term_nonce() ) {
 			return;
+		}
+		if ( isset( $_POST['efp_vendor_email'] ) ) {
+			update_term_meta( $term_id, '_efp_email', sanitize_email( wp_unslash( (string) $_POST['efp_vendor_email'] ) ) );
+		}
+		if ( isset( $_POST['efp_vendor_phone'] ) ) {
+			update_term_meta( $term_id, '_efp_phone', sanitize_text_field( wp_unslash( (string) $_POST['efp_vendor_phone'] ) ) );
 		}
 		if ( isset( $_POST['efp_vendor_website'] ) ) {
 			update_term_meta( $term_id, '_efp_website', esc_url_raw( wp_unslash( (string) $_POST['efp_vendor_website'] ) ) );

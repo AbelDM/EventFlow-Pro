@@ -239,3 +239,140 @@
 		}
 	}
 })();
+
+/**
+ * EventFlow Pro v1.1.0 (EventON 5.1.3 parity) — Admin Enhancements
+ * Custom Meta repeater, Settings Search, AI Translator tools, and Location Map Picker.
+ */
+(function () {
+	'use strict';
+
+	const cfg = window.efpAdmin || { ajaxUrl: '', nonce: '' };
+
+	// 1. Custom Meta Fields Repeater
+	const addCmBtn = document.getElementById('efp-add-custom-meta');
+	const cmContainer = document.getElementById('efp-custom-meta-repeater');
+	if (addCmBtn && cmContainer) {
+		addCmBtn.addEventListener('click', () => {
+			const idx = cmContainer.querySelectorAll('.efp-custom-meta-row').length;
+			const row = document.createElement('div');
+			row.className = 'efp-repeater-row efp-custom-meta-row';
+			row.style.gridTemplateColumns = '1fr 110px 1.4fr 140px auto';
+			row.innerHTML =
+				'<input type="text" name="efp_custom_meta[' + idx + '][label]" placeholder="Etiqueta (ej. Brochure PDF)" />' +
+				'<select name="efp_custom_meta[' + idx + '][type]"><option value="text">Texto</option><option value="link">Enlace</option><option value="file">Archivo / PDF</option></select>' +
+				'<input type="text" name="efp_custom_meta[' + idx + '][value]" placeholder="Valor o URL del archivo..." />' +
+				'<select name="efp_custom_meta[' + idx + '][visibility]"><option value="always">Siempre visible</option><option value="before_event">Antes del evento</option><option value="during_event">Durante el evento</option><option value="after_event">Después del evento</option><option value="logged_in">Solo registrados</option></select>' +
+				'<button type="button" class="button efp-remove-row">&times;</button>';
+			cmContainer.appendChild(row);
+		});
+		cmContainer.addEventListener('click', (e) => {
+			if (e.target.classList.contains('efp-remove-row')) {
+				const row = e.target.closest('.efp-custom-meta-row');
+				if (row && cmContainer.querySelectorAll('.efp-custom-meta-row').length > 1) row.remove();
+			}
+		});
+	}
+
+	// 2. Settings Instant Search & Highlight (EventON 5.0)
+	const settingsSearch = document.getElementById('efp-settings-search');
+	const settingsForm = document.getElementById('efp-settings-form');
+	if (settingsSearch && settingsForm) {
+		settingsSearch.addEventListener('input', () => {
+			const q = settingsSearch.value.trim().toLowerCase();
+			settingsForm.querySelectorAll('.efp-field').forEach((field) => {
+				const txt = (field.textContent || '').toLowerCase();
+				const match = !q || txt.includes(q);
+				field.style.display = match ? '' : 'none';
+				field.style.outline = q && match ? '2px solid #2563eb' : '';
+				field.style.borderRadius = q && match ? '8px' : '';
+				field.style.padding = q && match ? '6px' : '';
+			});
+		});
+	}
+
+	// 3. Translator AI 1-Click, Clear All & Next String (EventON 5.1)
+	const aiTransBtn = document.getElementById('efp-btn-ai-translate');
+	const aiTransStatus = document.getElementById('efp-ai-translate-status');
+	if (aiTransBtn) {
+		aiTransBtn.addEventListener('click', async () => {
+			const targetLang = (document.getElementById('efp-ai-target-lang')?.value || '').trim();
+			if (!targetLang) {
+				alert('Escribe el idioma destino (ej. English, Português, Français).');
+				return;
+			}
+			aiTransBtn.disabled = true;
+			if (aiTransStatus) aiTransStatus.textContent = 'Traduciendo con IA...';
+
+			const body = new URLSearchParams({
+				action: 'efp_ai_translate_slot',
+				nonce: cfg.nonce,
+				slot: aiTransBtn.dataset.slot || 'L2',
+				target_lang: targetLang,
+			});
+
+			try {
+				const res = await fetch(cfg.ajaxUrl, { method: 'POST', body });
+				const json = await res.json();
+				if (json.success && json.data && json.data.strings) {
+					Object.entries(json.data.strings).forEach(([k, v]) => {
+						const inp = document.getElementById('efp_tr_' + k);
+						if (inp) inp.value = v;
+					});
+					if (aiTransStatus) aiTransStatus.textContent = json.data.message || 'Traducido.';
+				} else if (aiTransStatus) {
+					aiTransStatus.textContent = (json.data && json.data.message) || 'Error al traducir.';
+				}
+			} catch (err) {
+				if (aiTransStatus) aiTransStatus.textContent = 'Error de conexión.';
+			} finally {
+				aiTransBtn.disabled = false;
+			}
+		});
+	}
+
+	const clearStringsBtn = document.getElementById('efp-btn-clear-strings');
+	if (clearStringsBtn) {
+		clearStringsBtn.addEventListener('click', () => {
+			if (!window.confirm('¿Limpiar todas las cadenas de traducción de este idioma?')) return;
+			document.querySelectorAll('.efp-tr-input').forEach((inp) => {
+				inp.value = '';
+			});
+		});
+	}
+
+	const nextStringBtn = document.getElementById('efp-btn-next-string');
+	if (nextStringBtn) {
+		let trIdx = 0;
+		nextStringBtn.addEventListener('click', () => {
+			const inputs = Array.from(document.querySelectorAll('.efp-tr-input'));
+			if (!inputs.length) return;
+			trIdx = (trIdx + 1) % inputs.length;
+			inputs[trIdx].focus();
+			inputs[trIdx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+		});
+	}
+
+	// 4. Location Taxonomy Interactive Map Picker (EventON 5.1)
+	const pickerEl = document.getElementById('efp-loc-map-picker');
+	if (pickerEl && typeof window.L !== 'undefined') {
+		const latInput = document.getElementById('efp_loc_lat');
+		const lngInput = document.getElementById('efp_loc_lng');
+		const initLat = parseFloat(pickerEl.dataset.lat || '-12.046374');
+		const initLng = parseFloat(pickerEl.dataset.lng || '-77.042793');
+
+		const map = window.L.map(pickerEl).setView([initLat, initLng], 13);
+		window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+			attribution: '&copy; OpenStreetMap',
+		}).addTo(map);
+
+		let marker = window.L.marker([initLat, initLng]).addTo(map);
+		map.on('click', (e) => {
+			const lat = e.latlng.lat.toFixed(6);
+			const lng = e.latlng.lng.toFixed(6);
+			marker.setLatLng(e.latlng);
+			if (latInput) latInput.value = lat;
+			if (lngInput) lngInput.value = lng;
+		});
+	}
+})();

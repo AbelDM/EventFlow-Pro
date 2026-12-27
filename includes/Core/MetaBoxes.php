@@ -58,6 +58,7 @@ final class MetaBoxes {
 
 		$start_dt      = (string) get_post_meta( $post->ID, '_efp_start_datetime', true );
 		$end_dt        = (string) get_post_meta( $post->ID, '_efp_end_datetime', true );
+		$checkin_time  = (string) get_post_meta( $post->ID, '_efp_checkin_time', true );
 		$duration_mode = (string) get_post_meta( $post->ID, '_efp_duration_mode', true ) ?: 'standard';
 		$timezone      = (string) get_post_meta( $post->ID, '_efp_timezone', true ) ?: (string) $this->plugin->options()->get( 'default_timezone', wp_timezone_string() );
 		$repeat_type   = (string) get_post_meta( $post->ID, '_efp_repeat_type', true ) ?: 'none';
@@ -68,6 +69,9 @@ final class MetaBoxes {
 
 		$subtitle      = (string) get_post_meta( $post->ID, '_efp_subtitle', true );
 		$event_color   = (string) get_post_meta( $post->ID, '_efp_color', true ) ?: '#2563eb';
+		$top_text_col  = (string) get_post_meta( $post->ID, '_efp_eventtop_text_color', true );
+		$custom_thumb  = (string) get_post_meta( $post->ID, '_efp_custom_thumb_url', true );
+		$hide_s_title  = (bool) get_post_meta( $post->ID, '_efp_hide_single_title', true );
 		$featured      = (bool) get_post_meta( $post->ID, '_efp_featured', true );
 		$event_status  = (string) get_post_meta( $post->ID, '_efp_event_status', true ) ?: 'scheduled';
 		$status_reason = (string) get_post_meta( $post->ID, '_efp_status_reason', true );
@@ -87,6 +91,9 @@ final class MetaBoxes {
 
 		$faqs          = get_post_meta( $post->ID, '_efp_faqs', true );
 		$faqs          = is_array( $faqs ) ? $faqs : array();
+
+		$custom_meta   = get_post_meta( $post->ID, '_efp_custom_meta', true );
+		$custom_meta   = is_array( $custom_meta ) ? $custom_meta : array();
 
 		$related_ids   = get_post_meta( $post->ID, '_efp_related_events', true );
 		$related_ids   = is_array( $related_ids ) ? array_map( 'intval', $related_ids ) : array();
@@ -120,6 +127,7 @@ final class MetaBoxes {
 				<li><button type="button" class="efp-tab-btn" data-tab="virtual"><?php esc_html_e( 'Evento Virtual', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="highlights"><?php esc_html_e( 'Highlights y Salud', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="faqs"><?php esc_html_e( 'FAQs', 'eventflow-pro' ); ?></button></li>
+				<li><button type="button" class="efp-tab-btn" data-tab="custom_meta"><?php esc_html_e( 'Campos + Archivos', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="related"><?php esc_html_e( 'Relacionados', 'eventflow-pro' ); ?></button></li>
 			</ul>
 
@@ -149,6 +157,10 @@ final class MetaBoxes {
 							<select id="efp_timezone" name="efp_timezone">
 								<?php echo wp_timezone_choice( $timezone ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							</select>
+						</div>
+						<div class="efp-field">
+							<label for="efp_checkin_time"><?php esc_html_e( 'Hora de Check-in / Apertura de puertas', 'eventflow-pro' ); ?></label>
+							<input type="text" id="efp_checkin_time" name="efp_checkin_time" value="<?php echo esc_attr( $checkin_time ); ?>" placeholder="Ej. 08:30 AM (30 min antes)" />
 						</div>
 					</div>
 
@@ -220,6 +232,14 @@ final class MetaBoxes {
 							<input type="color" id="efp_color" name="efp_color" value="<?php echo esc_attr( $event_color ); ?>" />
 						</div>
 						<div class="efp-field">
+							<label for="efp_eventtop_text_color"><?php esc_html_e( 'Color de texto EventTop (opcional)', 'eventflow-pro' ); ?></label>
+							<input type="text" id="efp_eventtop_text_color" name="efp_eventtop_text_color" value="<?php echo esc_attr( $top_text_col ); ?>" placeholder="#0f172a o vacío (auto)" />
+						</div>
+						<div class="efp-field">
+							<label for="efp_custom_thumb_url"><?php esc_html_e( 'Miniatura personalizada EventTop (URL)', 'eventflow-pro' ); ?></label>
+							<input type="url" id="efp_custom_thumb_url" name="efp_custom_thumb_url" value="<?php echo esc_attr( $custom_thumb ); ?>" placeholder="https://..." />
+						</div>
+						<div class="efp-field">
 							<label for="efp_interaction"><?php esc_html_e( 'Interacción al hacer clic', 'eventflow-pro' ); ?></label>
 							<select id="efp_interaction" name="efp_interaction">
 								<option value="default" <?php selected( $interaction, 'default' ); ?>><?php esc_html_e( 'Usar ajuste global', 'eventflow-pro' ); ?></option>
@@ -241,6 +261,10 @@ final class MetaBoxes {
 							<label>
 								<input type="checkbox" name="efp_featured" value="1" <?php checked( $featured ); ?> />
 								<strong><?php esc_html_e( 'Marcar como evento destacado', 'eventflow-pro' ); ?></strong>
+							</label>
+							<label>
+								<input type="checkbox" name="efp_hide_single_title" value="1" <?php checked( $hide_s_title ); ?> />
+								<?php esc_html_e( 'Ocultar título en la página individual', 'eventflow-pro' ); ?>
 							</label>
 						</div>
 					</div>
@@ -321,7 +345,39 @@ final class MetaBoxes {
 					<button type="button" class="button button-secondary" id="efp-add-faq"><?php esc_html_e( '+ Añadir pregunta FAQ', 'eventflow-pro' ); ?></button>
 				</div>
 
-				<!-- TAB 6: Eventos Relacionados -->
+				<!-- TAB 6: Campos Personalizados + Archivos Adjuntos (EventON 5.1) -->
+				<div class="efp-tab-panel" data-panel="custom_meta">
+					<p class="description"><?php esc_html_e( 'Agrega campos personalizados (texto, enlace o archivo descargable PDF/guía) y define en qué momento serán visibles en la tarjeta del evento:', 'eventflow-pro' ); ?></p>
+					<div id="efp-custom-meta-repeater" class="efp-repeater" style="margin-top:10px;">
+						<?php
+						if ( empty( $custom_meta ) ) {
+							$custom_meta = array( array( 'label' => '', 'type' => 'text', 'value' => '', 'visibility' => 'always' ) );
+						}
+						foreach ( $custom_meta as $idx => $cm ) :
+							?>
+							<div class="efp-repeater-row efp-custom-meta-row" style="grid-template-columns:1fr 110px 1.4fr 140px auto;">
+								<input type="text" name="efp_custom_meta[<?php echo esc_attr( (string) $idx ); ?>][label]" value="<?php echo esc_attr( (string) ( $cm['label'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Etiqueta (ej. Brochure PDF)', 'eventflow-pro' ); ?>" />
+								<select name="efp_custom_meta[<?php echo esc_attr( (string) $idx ); ?>][type]">
+									<option value="text" <?php selected( (string) ( $cm['type'] ?? 'text' ), 'text' ); ?>><?php esc_html_e( 'Texto', 'eventflow-pro' ); ?></option>
+									<option value="link" <?php selected( (string) ( $cm['type'] ?? '' ), 'link' ); ?>><?php esc_html_e( 'Enlace', 'eventflow-pro' ); ?></option>
+									<option value="file" <?php selected( (string) ( $cm['type'] ?? '' ), 'file' ); ?>><?php esc_html_e( 'Archivo / PDF', 'eventflow-pro' ); ?></option>
+								</select>
+								<input type="text" name="efp_custom_meta[<?php echo esc_attr( (string) $idx ); ?>][value]" value="<?php echo esc_attr( (string) ( $cm['value'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Valor o URL del archivo...', 'eventflow-pro' ); ?>" />
+								<select name="efp_custom_meta[<?php echo esc_attr( (string) $idx ); ?>][visibility]">
+									<option value="always" <?php selected( (string) ( $cm['visibility'] ?? 'always' ), 'always' ); ?>><?php esc_html_e( 'Siempre visible', 'eventflow-pro' ); ?></option>
+									<option value="before_event" <?php selected( (string) ( $cm['visibility'] ?? '' ), 'before_event' ); ?>><?php esc_html_e( 'Antes del evento', 'eventflow-pro' ); ?></option>
+									<option value="during_event" <?php selected( (string) ( $cm['visibility'] ?? '' ), 'during_event' ); ?>><?php esc_html_e( 'Durante el evento', 'eventflow-pro' ); ?></option>
+									<option value="after_event" <?php selected( (string) ( $cm['visibility'] ?? '' ), 'after_event' ); ?>><?php esc_html_e( 'Después del evento', 'eventflow-pro' ); ?></option>
+									<option value="logged_in" <?php selected( (string) ( $cm['visibility'] ?? '' ), 'logged_in' ); ?>><?php esc_html_e( 'Solo registrados', 'eventflow-pro' ); ?></option>
+								</select>
+								<button type="button" class="button efp-remove-row">&times;</button>
+							</div>
+						<?php endforeach; ?>
+					</div>
+					<button type="button" class="button button-secondary" id="efp-add-custom-meta"><?php esc_html_e( '+ Añadir campo personalizado', 'eventflow-pro' ); ?></button>
+				</div>
+
+				<!-- TAB 7: Eventos Relacionados -->
 				<div class="efp-tab-panel" data-panel="related">
 					<div class="efp-field">
 						<label for="efp_related_events"><?php esc_html_e( 'Selecciona eventos relacionados', 'eventflow-pro' ); ?></label>
@@ -381,6 +437,7 @@ final class MetaBoxes {
 		update_post_meta( $post_id, '_efp_end_ts', $end_ts );
 
 		$text_fields = array(
+			'efp_checkin_time'        => '_efp_checkin_time',
 			'efp_duration_mode'       => '_efp_duration_mode',
 			'efp_repeat_type'         => '_efp_repeat_type',
 			'efp_repeat_until'        => '_efp_repeat_until',
@@ -405,7 +462,10 @@ final class MetaBoxes {
 		update_post_meta( $post_id, '_efp_repeat_count', max( 1, min( 50, absint( $_POST['efp_repeat_count'] ?? 1 ) ) ) );
 		update_post_meta( $post_id, '_efp_repeat_custom_dates', sanitize_textarea_field( wp_unslash( (string) ( $_POST['efp_repeat_custom_dates'] ?? '' ) ) ) );
 		update_post_meta( $post_id, '_efp_color', sanitize_hex_color( wp_unslash( (string) ( $_POST['efp_color'] ?? '#2563eb' ) ) ) ?: '#2563eb' );
+		update_post_meta( $post_id, '_efp_eventtop_text_color', sanitize_hex_color( wp_unslash( (string) ( $_POST['efp_eventtop_text_color'] ?? '' ) ) ) ?: '' );
+		update_post_meta( $post_id, '_efp_custom_thumb_url', esc_url_raw( wp_unslash( (string) ( $_POST['efp_custom_thumb_url'] ?? '' ) ) ) );
 		update_post_meta( $post_id, '_efp_featured', ! empty( $_POST['efp_featured'] ) ? 1 : 0 );
+		update_post_meta( $post_id, '_efp_hide_single_title', ! empty( $_POST['efp_hide_single_title'] ) ? 1 : 0 );
 		update_post_meta( $post_id, '_efp_external_url', esc_url_raw( wp_unslash( (string) ( $_POST['efp_external_url'] ?? '' ) ) ) );
 		update_post_meta( $post_id, '_efp_virtual_url', esc_url_raw( wp_unslash( (string) ( $_POST['efp_virtual_url'] ?? '' ) ) ) );
 		update_post_meta( $post_id, '_efp_health_notes', sanitize_textarea_field( wp_unslash( (string) ( $_POST['efp_health_notes'] ?? '' ) ) ) );
@@ -431,6 +491,29 @@ final class MetaBoxes {
 			}
 		}
 		update_post_meta( $post_id, '_efp_faqs', $clean_faqs );
+
+		// Custom Meta Fields + File attachments with visibility timing.
+		$clean_cm = array();
+		if ( isset( $_POST['efp_custom_meta'] ) && is_array( $_POST['efp_custom_meta'] ) ) {
+			foreach ( wp_unslash( $_POST['efp_custom_meta'] ) as $item ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				if ( ! is_array( $item ) ) {
+					continue;
+				}
+				$label = sanitize_text_field( (string) ( $item['label'] ?? '' ) );
+				$type  = in_array( (string) ( $item['type'] ?? 'text' ), array( 'text', 'link', 'file' ), true ) ? (string) $item['type'] : 'text';
+				$val   = 'text' === $type ? sanitize_text_field( (string) ( $item['value'] ?? '' ) ) : esc_url_raw( (string) ( $item['value'] ?? '' ) );
+				$vis   = in_array( (string) ( $item['visibility'] ?? 'always' ), array( 'always', 'before_event', 'during_event', 'after_event', 'logged_in' ), true ) ? (string) $item['visibility'] : 'always';
+				if ( '' !== $label && '' !== $val ) {
+					$clean_cm[] = array(
+						'label'      => $label,
+						'type'       => $type,
+						'value'      => $val,
+						'visibility' => $vis,
+					);
+				}
+			}
+		}
+		update_post_meta( $post_id, '_efp_custom_meta', $clean_cm );
 
 		// Related events.
 		$related = isset( $_POST['efp_related_events'] ) && is_array( $_POST['efp_related_events'] )

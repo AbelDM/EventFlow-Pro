@@ -77,6 +77,9 @@ final class Plugin {
 		// Boot GitHub Auto-Updater (filters, manual check action, AJAX check).
 		$this->updater->register();
 
+		// Automated past-event cleanup (EventON 5.1+ parity).
+		add_action( 'efp_hourly_maintenance', array( $this, 'maybe_cleanup_past_events' ) );
+
 		// Boot Phase 2+ subsystems when available.
 		$this->boot_optional_subsystems();
 
@@ -89,6 +92,43 @@ final class Plugin {
 		 * @param Plugin $plugin Plugin instance.
 		 */
 		do_action( 'efp_loaded', $this );
+	}
+
+	/**
+	 * Automatically move completed past events to draft after configured days (if enabled).
+	 */
+	public function maybe_cleanup_past_events(): void {
+		$days = absint( $this->options->get( 'auto_cleanup_past_days', 0 ) );
+		if ( $days <= 0 ) {
+			return;
+		}
+
+		$cutoff = time() - ( $days * DAY_IN_SECONDS );
+		$posts  = get_posts(
+			array(
+				'post_type'      => \EventFlowPro\Core\PostTypes::CPT,
+				'post_status'    => 'publish',
+				'posts_per_page' => 50,
+				'fields'         => 'ids',
+				'meta_query'     => array(
+					array(
+						'key'     => '_efp_end_ts',
+						'value'   => $cutoff,
+						'compare' => '<',
+						'type'    => 'NUMERIC',
+					),
+				),
+			)
+		);
+
+		foreach ( $posts as $pid ) {
+			wp_update_post(
+				array(
+					'ID'          => (int) $pid,
+					'post_status' => 'draft',
+				)
+			);
+		}
 	}
 
 	/**
@@ -175,6 +215,7 @@ final class Plugin {
 			'\\EventFlowPro\\Core\\MetaBoxes',
 			'\\EventFlowPro\\Core\\Recurrence',
 			'\\EventFlowPro\\Core\\SchemaMarkup',
+			'\\EventFlowPro\\Core\\Webhooks',
 			'\\EventFlowPro\\Admin\\AdminManager',
 			'\\EventFlowPro\\Frontend\\FrontendManager',
 			'\\EventFlowPro\\API\\RestController',

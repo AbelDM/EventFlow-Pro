@@ -47,9 +47,13 @@ final class ListsExtModule extends AbstractModule {
 			<option value="upcoming"><?php esc_html_e( 'Solo próximos', 'eventflow-pro' ); ?></option>
 			<option value="past"><?php esc_html_e( 'Solo pasados', 'eventflow-pro' ); ?></option>
 		</select>
+		<select class="efp-filter-select" data-efp-filter="orderby" aria-label="<?php esc_attr_e( 'Ordenar por', 'eventflow-pro' ); ?>">
+			<option value="start_ts"><?php esc_html_e( 'Ordenar por fecha de inicio', 'eventflow-pro' ); ?></option>
+			<option value="end_ts"><?php esc_html_e( 'Ordenar por fecha/hora de fin', 'eventflow-pro' ); ?></option>
+		</select>
 		<select class="efp-filter-select" data-efp-filter="order" aria-label="<?php esc_attr_e( 'Orden', 'eventflow-pro' ); ?>">
-			<option value="ASC"><?php esc_html_e( 'Fecha: Próximos primero', 'eventflow-pro' ); ?></option>
-			<option value="DESC"><?php esc_html_e( 'Fecha: Más recientes primero', 'eventflow-pro' ); ?></option>
+			<option value="ASC"><?php esc_html_e( 'Ascendente (Próximos primero)', 'eventflow-pro' ); ?></option>
+			<option value="DESC"><?php esc_html_e( 'Descendente (Más recientes primero)', 'eventflow-pro' ); ?></option>
 		</select>
 		<?php
 	}

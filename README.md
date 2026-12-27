@@ -1,29 +1,100 @@
 # EventFlow Pro
 
-Plugin empresarial de gestión de eventos para WordPress con arquitectura modular **Core + 27 Módulos activables**, vistas avanzadas, ticketing WooCommerce, reservas por franjas horarias, mapa de asientos, tickets PDF + QR, escáner Check-in en vivo, sistema RSVP + lista de espera, comunidad, REST API v1, SEO Schema.org JSON-LD, asistente IA y auto-actualizaciones desde GitHub.
+**EventFlow Pro** es una plataforma empresarial de gestión de eventos para WordPress diseñada con arquitectura modular (**Core + 27 Módulos activables**), PSR-4, PHP 8.2+ y experiencia visual minimalista, moderna y Mobile-First, con paridad funcional completa respecto a **EventON 5.1.3** y su ecosistema de addons.
 
-- **Versión:** 1.0.0
-- **Requisitos:** WordPress 6.4+, PHP 8.2+
+- **Versión actual:** `1.1.0`
+- **Requisitos:** WordPress `6.4+`, PHP `8.2+`
 - **Autor:** Abel Daza
-- **Soporte por WhatsApp:** [+51 994 447 715](https://wa.me/51994447715)
+- **Soporte directo por WhatsApp:** [+51 994 447 715](https://wa.me/51994447715)
+- **Repositorio oficial:** https://github.com/AbelDM/EventFlow-Pro
 
-## Shortcodes Principales
+---
 
-- `[eventflow_calendar view="list" lang="L1" limit="10" filters="yes"]` — Calendario principal (vistas: `list`, `fullcal`, `weekly`, `daily`, `yearly`, `tile`, `slider`, `map`).
-- `[eventflow_submit_event]` — Formulario frontend de envío de eventos con moderación (*Action User*).
-- `[eventflow_wishlist]` — Eventos guardados por el usuario.
-- `[eventflow_my_points]` — Historial y saldo de puntos de asistencia RSVP.
-- `[eventflow_countdown id="123"]` — Cuenta regresiva en tiempo real para un evento.
+## Novedades de la versión 1.1.0 (Paridad EventON 5.1.3)
 
-## REST API v1
+- **Multi-AI Assist & Registro de Uso (AI Usage Data):** Conexión simultánea a **OpenAI, Google Gemini, Anthropic Claude, Groq, OpenRouter y Ollama/Custom**, con almacenamiento seguro de API Keys (nunca impresas en HTML) y tabla de consumo en `EventFlow Pro > Ajustes > Webhooks e IA`.
+- **Traductor con IA en 1 clic:** Traduce todas las cadenas de un idioma (`L1`, `L2`, `L3`) automáticamente con IA, más botones para limpiar cadenas y saltar a la siguiente cadena.
+- **Webhooks salientes firmados (HMAC-SHA256):** Disparadores automáticos al publicar/actualizar eventos, confirmar RSVP, emitir tickets o registrar check-in QR, con historial de entregas.
+- **Campos Personalizados con Archivos Adjuntos y Visibilidad Temporal:** Agrega texto, enlaces o archivos descargables (PDF/brochures) visibles siempre, antes, durante o después del evento, o solo para usuarios conectados.
+- **Ubicaciones con Picker de Mapa Interactivo + Teléfonos clicables (`tel:`):** Captura latitud y longitud haciendo clic directamente sobre OpenStreetMap (Leaflet.js) al crear/editar ubicaciones, y muestra teléfonos clicables para ubicaciones, organizadores y proveedores.
+- **EventTop y EventCard mejorados:**
+  - Color de texto personalizado para EventTop y miniatura dedicada (`EventTop Thumb`).
+  - Duración calculada automáticamente (`2h 30m`, `3d`) en EventTop y EventCard.
+  - **Check-in Time** (hora de apertura de puertas) en el bloque de horario.
+  - Carga automática de la hora local del visitante (`Intl.DateTimeFormat`).
+  - Botón **Ampliar mapa en pantalla completa** (Lightbox) en la tarjeta del evento.
+  - Bloque **Proveedores / Sponsors (Vendors)** y etiquetas de categoría en EventCard, con íconos en EventTop.
+  - Filtros de categoría con **pills codificados por color** y ordenamiento por fecha/hora de inicio o **fin** (`orderby="end_ts"`).
+- **Nuevo Shortcode Dinámico `[eventflow_data]`:** Contadores en tiempo real de eventos totales, próximos, pasados, destacados, por categoría, RSVPs y tickets.
+- **Buscador instantáneo en Ajustes** y **limpieza automática de eventos pasados** configurable por días.
+- **Endurecimiento de seguridad:** Garantiza que borradores, privados y eventos excluidos (`exclude_ids`) nunca se expongan a invitados, manteniendo visibles los eventos cancelados con su etiqueta.
 
-- `GET /wp-json/eventflow/v1/events`
-- `GET /wp-json/eventflow/v1/events/{id}`
-- `POST /wp-json/eventflow/v1/events`
-- `POST /wp-json/eventflow/v1/rsvp`
-- `POST /wp-json/eventflow/v1/checkin`
+---
 
-## Actualizaciones Automáticas
+## Ecosistema Modular (27 Módulos Activables)
 
-El plugin verifica automáticamente nuevas versiones desde:
-`https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/info.json`
+Activa o desactiva cada módulo desde **EventFlow Pro > Módulos** para mantener el máximo rendimiento:
+
+| Categoría | Módulos incluidos |
+| :--- | :--- |
+| **Vistas Avanzadas (8)** | `FullCal` (mensual), `Daily View`, `Weekly View`, `Yearly View`, `Tile / Grid`, `Event Lists Extended`, `Event Slider`, `Events Map` (Leaflet/OSM y Google Maps con clusters numéricos) |
+| **Ticketing y Check-in (6)** | `Event Tickets` (WooCommerce), `Bookings` (franjas horarias con cupo atómico), `Dynamic Pricing` (Early Bird y descuento por rol), `Seat Map` (asientos con reserva temporal), `PDFer & QR` (tickets PDF 1.4 nativos + email), `Check-ins App` (escáner QR con cámara y manual) |
+| **RSVP y Comunidad (7)** | `RSVP Events`, `RSVP Waitlist`, `RSVP Invitees`, `RSVP Points`, `Action User` (envío frontend con moderación), `Event Wishlist`, `Event Polls` |
+| **Contenido y Productividad (5)** | `Speakers & Schedule`, `Event Photos Plus` (galería Lightbox), `Filters Plus` (búsqueda AJAX + pills de color), `Event Countdown`, `Quickly Editor` (modal en barra superior WP) |
+| **Inteligencia Artificial (1)** | `AI Assist Multi-API` (títulos, descripciones, FAQs, copy social y traductor IA) |
+
+---
+
+## Shortcodes y Bloque Gutenberg
+
+- **Bloque Gutenberg nativo:** `EventFlow Pro Calendar` (`eventflow-pro/calendar`).
+- **Calendario principal:**
+  ```text
+  [eventflow_calendar view="list" lang="L1" limit="10" filters="yes" orderby="start_ts" order="ASC" hide_past="no" featured_only="no" exclude_ids=""]
+  ```
+  Vistas disponibles: `list`, `fullcal`, `weekly`, `daily`, `yearly`, `tile`, `slider`, `map`.
+- **Contadores dinámicos:**
+  ```text
+  [eventflow_data type="upcoming_count"]
+  [eventflow_data type="category_count" category="conferencias"]
+  [eventflow_data type="rsvp_count"]
+  ```
+  Tipos: `total_events`, `upcoming_count`, `past_count`, `featured_count`, `category_count`, `rsvp_count`, `tickets_count`.
+- **Envío de eventos por usuarios:** `[eventflow_submit_event require_login="yes" auto_publish="no"]`
+- **Favoritos del usuario:** `[eventflow_wishlist]`
+- **Puntos de asistencia RSVP:** `[eventflow_my_points]`
+- **Cuenta regresiva:** `[eventflow_countdown id="123"]`
+
+---
+
+## REST API v1 (Headless / Apps Móviles)
+
+- `GET /wp-json/eventflow/v1/events` — Listado paginado y filtrable.
+- `GET /wp-json/eventflow/v1/events/{id}` — Detalle completo (instancias recurrentes, ubicación, organizadores, ponentes, agenda, FAQs).
+- `POST /wp-json/eventflow/v1/events` — Creación autenticada de eventos.
+- `POST /wp-json/eventflow/v1/rsvp` — Registro RSVP desde apps externas.
+- `POST /wp-json/eventflow/v1/checkin` — Validación y check-in QR autenticado.
+
+---
+
+## Instalación y Actualizaciones Automáticas
+
+1. Descarga el paquete instalable desde:
+   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.1.0.zip
+2. Súbelo en **WordPress > Plugins > Añadir nuevo > Subir plugin** y actívalo.
+3. El actualizador integrado (`includes/Core/Updater.php`) consulta automáticamente:
+   `https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/info.json`
+4. Puedes comprobar nuevas versiones manualmente en cualquier momento con el botón **"Buscar actualizaciones"** en la fila del plugin o en **EventFlow Pro > Ajustes > Actualizaciones**.
+
+---
+
+## Plantillas Sobreescribibles
+
+Copia cualquier archivo de `eventflow-pro/templates/` dentro de tu tema en `tu-tema/eventflow-pro/` para personalizar el marcado sin perder cambios en futuras actualizaciones.
+
+---
+
+## Autor y Soporte Técnico
+
+Desarrollado por **Abel Daza**.  
+Soporte directo por WhatsApp: **+51 994 447 715** → https://wa.me/51994447715

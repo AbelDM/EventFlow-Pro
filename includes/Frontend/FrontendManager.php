@@ -31,9 +31,11 @@ final class FrontendManager {
 	 */
 	public function register(): void {
 		add_shortcode( 'eventflow_calendar', array( $this, 'render_shortcode' ) );
+		add_shortcode( 'eventflow_data', array( $this, 'render_data_shortcode' ) );
 		add_action( 'init', array( $this, 'register_gutenberg_block' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
 		add_filter( 'the_content', array( $this, 'enhance_single_event_content' ) );
+		add_filter( 'the_title', array( $this, 'maybe_hide_single_event_title' ), 10, 2 );
 
 		// Public & logged-in AJAX endpoints.
 		add_action( 'wp_ajax_efp_load_calendar', array( $this, 'ajax_load_calendar' ) );
@@ -41,6 +43,74 @@ final class FrontendManager {
 
 		add_action( 'wp_ajax_efp_get_event_modal', array( $this, 'ajax_get_event_modal' ) );
 		add_action( 'wp_ajax_nopriv_efp_get_event_modal', array( $this, 'ajax_get_event_modal' ) );
+	}
+
+	/**
+	 * Hide event title on single event page when enabled globally or per event (EventON 5.1).
+	 */
+	public function maybe_hide_single_event_title( string $title, int $post_id ): string {
+		if ( ! is_singular( PostTypes::CPT ) || ! in_the_loop() || get_queried_object_id() !== $post_id ) {
+			return $title;
+		}
+
+		if ( $this->plugin->options()->get( 'hide_single_event_title', false ) || get_post_meta( $post_id, '_efp_hide_single_title', true ) ) {
+			return '';
+		}
+
+		return $title;
+	}
+
+	/**
+	 * Dynamic event counts & stats shortcode [eventflow_data] (EventON 5.1 [add_eventon_data] parity).
+	 *
+	 * Usage: [eventflow_data type="upcoming_count|total_events|past_count|featured_count|category_count|rsvp_count|tickets_count" category="slug"]
+	 *
+	 * @param array<string, mixed>|string $atts Shortcode attributes.
+	 */
+	public function render_data_shortcode( array|string $atts = array() ): string {
+		$atts = shortcode_atts(
+			array(
+				'type'     => 'upcoming_count',
+				'category' => '',
+			),
+			is_array( $atts ) ? $atts : array(),
+			'eventflow_data'
+		);
+
+		$type = sanitize_key( (string) $atts['type'] );
+		$cat  = sanitize_title( (string) $atts['category'] );
+
+		if ( 'rsvp_count' === $type ) {
+			global $wpdb;
+			$t = \EventFlowPro\Core\Schema::table( 'rsvps' );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$val = (int) $wpdb->get_var( "SELECT COALESCE(SUM(party_size),0) FROM `{$t}` WHERE rsvp_status = 'yes'" );
+			return '<span class="efp-data-count">' . esc_html( (string) $val ) . '</span>';
+		}
+
+		if ( 'tickets_count' === $type ) {
+			global $wpdb;
+			$t = \EventFlowPro\Core\Schema::table( 'tickets' );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$val = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$t}` WHERE status = 'active'" );
+			return '<span class="efp-data-count">' . esc_html( (string) $val ) . '</span>';
+		}
+
+		$q_args = array(
+			'limit'    => 1,
+			'category' => $cat,
+		);
+		if ( 'upcoming_count' === $type ) {
+			$q_args['hide_past'] = true;
+		} elseif ( 'past_count' === $type ) {
+			$q_args['past_only'] = true;
+		} elseif ( 'featured_count' === $type ) {
+			$q_args['featured_only'] = true;
+		}
+
+		$res = EventQuery::query( $q_args );
+
+		return '<span class="efp-data-count">' . esc_html( (string) $res['total'] ) . '</span>';
 	}
 
 	/**
@@ -65,7 +135,7 @@ final class FrontendManager {
 		wp_register_style(
 			'efp-frontend',
 			EFP_PLUGIN_URL . 'assets/css/frontend.css',
-			array(),
+			array( 'dashicons' ),
 			EFP_VERSION
 		);
 
@@ -170,7 +240,9 @@ final class FrontendManager {
 				'members_only'  => 'no',
 				'month'         => 0,
 				'year'          => 0,
+				'orderby'       => 'start_ts',
 				'order'         => 'ASC',
+				'exclude_ids'   => '',
 				'interaction'   => '',
 			),
 			is_array( $atts ) ? $atts : array(),
@@ -202,8 +274,10 @@ final class FrontendManager {
 				'organizer'     => (string) $atts['organizer'],
 				'featured_only' => 'yes' === $atts['featured_only'],
 				'hide_past'     => 'yes' === $atts['hide_past'],
+				'exclude_ids'   => (string) $atts['exclude_ids'],
 				'limit'         => 'yearly' === $view || 'fullcal' === $view || 'map' === $view ? 100 : (int) $atts['limit'],
 				'page'          => 1,
+				'orderby'       => (string) $atts['orderby'],
 				'order'         => (string) $atts['order'],
 			)
 		);
@@ -219,6 +293,8 @@ final class FrontendManager {
 			'organizer'     => (string) $atts['organizer'],
 			'featured_only' => 'yes' === $atts['featured_only'] ? 'yes' : 'no',
 			'hide_past'     => 'yes' === $atts['hide_past'] ? 'yes' : 'no',
+			'exclude_ids'   => (string) $atts['exclude_ids'],
+			'orderby'       => (string) $atts['orderby'],
 			'order'         => (string) $atts['order'],
 			'interaction'   => (string) $atts['interaction'],
 		);
@@ -372,7 +448,9 @@ final class FrontendManager {
 		$search        = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['search'] ) ) : '';
 		$price_filter  = isset( $_POST['price_filter'] ) ? sanitize_key( wp_unslash( (string) $_POST['price_filter'] ) ) : '';
 		$time_scope    = isset( $_POST['time_scope'] ) ? sanitize_key( wp_unslash( (string) $_POST['time_scope'] ) ) : 'all';
+		$orderby       = isset( $_POST['orderby'] ) ? sanitize_key( wp_unslash( (string) $_POST['orderby'] ) ) : 'start_ts';
 		$order         = isset( $_POST['order'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['order'] ) ) : 'ASC';
+		$exclude_ids   = isset( $_POST['exclude_ids'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['exclude_ids'] ) ) : '';
 		$featured_only = isset( $_POST['featured_only'] ) && 'yes' === sanitize_key( wp_unslash( (string) $_POST['featured_only'] ) );
 		$hide_past     = ( isset( $_POST['hide_past'] ) && 'yes' === sanitize_key( wp_unslash( (string) $_POST['hide_past'] ) ) ) || 'upcoming' === $time_scope;
 		$past_only     = 'past' === $time_scope;
@@ -391,8 +469,10 @@ final class FrontendManager {
 				'featured_only' => $featured_only,
 				'hide_past'     => $hide_past,
 				'past_only'     => $past_only,
+				'exclude_ids'   => $exclude_ids,
 				'limit'         => in_array( $view, array( 'fullcal', 'yearly', 'map' ), true ) ? 100 : $limit,
 				'page'          => $page,
+				'orderby'       => $orderby,
 				'order'         => $order,
 			)
 		);

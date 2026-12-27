@@ -98,13 +98,18 @@ final class CardRenderer {
 			$href = (string) $event['external_url'];
 		}
 
+		$style_vars = '--efp-event-color: ' . esc_attr( $color ) . ';';
+		if ( ! empty( $event['eventtop_text_color'] ) ) {
+			$style_vars .= ' --efp-eventtop-text: ' . esc_attr( (string) $event['eventtop_text_color'] ) . ';';
+		}
+
 		ob_start();
 		?>
 		<article class="efp-event-item <?php echo ! empty( $event['featured'] ) ? 'is-featured' : ''; ?> efp-status-<?php echo esc_attr( (string) $event['status'] ); ?>"
 			data-event-id="<?php echo esc_attr( (string) $event['id'] ); ?>"
 			data-interaction="<?php echo esc_attr( $interaction ); ?>"
 			data-lang="<?php echo esc_attr( $lang ); ?>"
-			style="--efp-event-color: <?php echo esc_attr( $color ); ?>;">
+			style="<?php echo esc_attr( $style_vars ); ?>">
 
 			<?php if ( '' !== $href ) : ?>
 				<a class="efp-eventtop" href="<?php echo esc_url( $href ); ?>" <?php echo 'external' === $interaction ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
@@ -142,7 +147,9 @@ final class CardRenderer {
 	 * Render individual EventTop block.
 	 */
 	private static function render_top_block( string $block_id, array $event, string $day_num, string $mon_abbr, string $lang ): void {
-		$inst = $event['instance'];
+		$inst    = $event['instance'];
+		$options = Plugin::instance()->options();
+
 		switch ( $block_id ) {
 			case 'date_badge':
 				?>
@@ -151,6 +158,17 @@ final class CardRenderer {
 					<span class="efp-date-mon"><?php echo esc_html( $mon_abbr ); ?></span>
 				</div>
 				<?php
+				break;
+
+			case 'event_thumb':
+				$thumb_url = ! empty( $event['custom_thumb'] ) ? (string) $event['custom_thumb'] : '';
+				if ( '' !== $thumb_url ) {
+					printf(
+						'<div class="efp-top-thumb"><img src="%1$s" alt="%2$s" loading="lazy" /></div>',
+						esc_url( $thumb_url ),
+						esc_attr( (string) $event['title'] )
+					);
+				}
 				break;
 
 			case 'title':
@@ -181,7 +199,10 @@ final class CardRenderer {
 				$time_text = 'all_day' === $inst['duration_mode']
 					? Translator::t( 'all_day', 'Todo el día', $lang )
 					: $inst['start_time'] . ' – ' . $inst['end_time'];
-				echo '<div class="efp-top-meta efp-meta-time"><span>&#128339; ' . esc_html( $time_text ) . '</span> <small>(' . esc_html( (string) $inst['timezone'] ) . ')</small></div>';
+				$dur_html  = ( $options->get( 'show_event_duration', true ) && ! empty( $event['duration_human'] ) )
+					? ' <span class="efp-duration-pill">' . esc_html( (string) $event['duration_human'] ) . '</span>'
+					: '';
+				echo '<div class="efp-top-meta efp-meta-time"><span>&#128339; ' . esc_html( $time_text ) . '</span>' . $dur_html . ' <small>(' . esc_html( (string) $inst['timezone'] ) . ')</small></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				break;
 
 			case 'location_meta':
@@ -194,11 +215,16 @@ final class CardRenderer {
 
 			case 'categories':
 				if ( ! empty( $event['categories'] ) ) {
+					$show_icons = (bool) $options->get( 'show_category_icons', true );
 					echo '<div class="efp-top-cats">';
 					foreach ( $event['categories'] as $cat ) {
+						$icon_html = ( $show_icons && ! empty( $cat['icon'] ) )
+							? '<span class="dashicons ' . esc_attr( (string) $cat['icon'] ) . ' efp-cat-icon" aria-hidden="true"></span>'
+							: '';
 						printf(
-							'<span class="efp-cat-tag" style="--efp-cat-color:%1$s;">%2$s</span>',
+							'<span class="efp-cat-tag" style="--efp-cat-color:%1$s;">%2$s%3$s</span>',
 							esc_attr( (string) $cat['color'] ),
+							$icon_html, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 							esc_html( (string) $cat['name'] )
 						);
 					}
@@ -219,7 +245,9 @@ final class CardRenderer {
 	 * Render individual EventCard block.
 	 */
 	private static function render_card_block( string $block_id, array $event, string $lang ): void {
-		$inst = $event['instance'];
+		$inst    = $event['instance'];
+		$options = Plugin::instance()->options();
+
 		switch ( $block_id ) {
 			case 'featured_image':
 				if ( ! empty( $event['thumbnail'] ) ) {
@@ -238,7 +266,8 @@ final class CardRenderer {
 				break;
 
 			case 'datetime_tz':
-				$show_local = (bool) Plugin::instance()->options()->get( 'show_local_timezone_btn', true );
+				$show_local = (bool) $options->get( 'show_local_timezone_btn', true );
+				$auto_local = (bool) $options->get( 'auto_local_timezone', true );
 				?>
 				<div class="efp-card-block efp-card-datetime">
 					<div>
@@ -246,12 +275,22 @@ final class CardRenderer {
 						&rarr;
 						<strong><?php echo esc_html( $inst['end_date'] . ' ' . $inst['end_time'] ); ?></strong>
 						<span class="efp-tz-tag"><?php echo esc_html( (string) $inst['timezone'] ); ?></span>
+						<?php if ( $options->get( 'show_event_duration', true ) && ! empty( $event['duration_human'] ) ) : ?>
+							<span class="efp-duration-pill"><?php echo esc_html( (string) $event['duration_human'] ); ?></span>
+						<?php endif; ?>
+						<?php if ( ! empty( $event['checkin_time'] ) ) : ?>
+							<div class="efp-checkin-time-line">
+								<strong><?php esc_html_e( 'Check-in / Puertas:', 'eventflow-pro' ); ?></strong>
+								<?php echo esc_html( (string) $event['checkin_time'] ); ?>
+							</div>
+						<?php endif; ?>
 					</div>
 					<?php if ( $show_local ) : ?>
 						<button type="button"
 							class="efp-btn efp-btn-ghost efp-local-tz-btn"
 							data-start-iso="<?php echo esc_attr( (string) $inst['start_iso'] ); ?>"
 							data-end-iso="<?php echo esc_attr( (string) $inst['end_iso'] ); ?>"
+							data-auto-local="<?php echo $auto_local ? '1' : '0'; ?>"
 							data-label="<?php echo esc_attr( Translator::t( 'your_local_time', 'Tu hora local:', $lang ) ); ?>">
 							&#127757; <?php echo esc_html( Translator::t( 'view_local_time', 'Ver en mi hora local', $lang ) ); ?>
 						</button>
@@ -291,13 +330,19 @@ final class CardRenderer {
 					if ( ! empty( $loc['address'] ) ) {
 						echo '<br>' . esc_html( (string) $loc['address'] );
 					}
+					if ( ! empty( $loc['phone'] ) ) {
+						$tel = preg_replace( '/[^0-9+]/', '', (string) $loc['phone'] );
+						echo '<br>&#128222; <a href="tel:' . esc_attr( (string) $tel ) . '" class="efp-phone-link">' . esc_html( (string) $loc['phone'] ) . '</a>';
+					}
 					echo '</p>';
 					if ( '' !== $loc['lat'] && '' !== $loc['lng'] ) {
 						printf(
-							'<div class="efp-mini-map" data-lat="%1$s" data-lng="%2$s" data-title="%3$s"></div>',
+							'<div class="efp-mini-map" data-lat="%1$s" data-lng="%2$s" data-title="%3$s"></div>'
+							. '<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm efp-expand-map-btn" data-efp-expand-map data-lat="%1$s" data-lng="%2$s" data-title="%3$s" style="margin-top:8px;">&#9974; %4$s</button>',
 							esc_attr( (string) $loc['lat'] ),
 							esc_attr( (string) $loc['lng'] ),
-							esc_attr( (string) $loc['name'] )
+							esc_attr( (string) $loc['name'] ),
+							esc_html__( 'Ampliar mapa en pantalla completa', 'eventflow-pro' )
 						);
 					}
 					echo '</div>';
@@ -319,11 +364,89 @@ final class CardRenderer {
 							echo '<br><a href="mailto:' . esc_attr( (string) $org['email'] ) . '">' . esc_html( (string) $org['email'] ) . '</a>';
 						}
 						if ( ! empty( $org['phone'] ) ) {
-							echo ' &middot; ' . esc_html( (string) $org['phone'] );
+							$tel = preg_replace( '/[^0-9+]/', '', (string) $org['phone'] );
+							echo ' &middot; <a href="tel:' . esc_attr( (string) $tel ) . '" class="efp-phone-link">' . esc_html( (string) $org['phone'] ) . '</a>';
 						}
 						echo '</div></div>';
 					}
 					echo '</div></div>';
+				}
+				break;
+
+			case 'vendors':
+				if ( ! empty( $event['vendors'] ) ) {
+					echo '<div class="efp-card-block efp-card-vendors">';
+					echo '<h4>&#127978; ' . esc_html__( 'Proveedores / Sponsors', 'eventflow-pro' ) . '</h4>';
+					echo '<div class="efp-org-list">';
+					foreach ( $event['vendors'] as $vendor ) {
+						echo '<div class="efp-org-item">';
+						if ( ! empty( $vendor['logo'] ) ) {
+							echo '<img src="' . esc_url( (string) $vendor['logo'] ) . '" alt="' . esc_attr( (string) $vendor['name'] ) . '" class="efp-org-avatar" />';
+						}
+						echo '<div><strong>' . esc_html( (string) $vendor['name'] ) . '</strong>';
+						if ( ! empty( $vendor['website'] ) ) {
+							echo '<br><a href="' . esc_url( (string) $vendor['website'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( (string) $vendor['website'] ) . '</a>';
+						}
+						if ( ! empty( $vendor['phone'] ) ) {
+							$tel = preg_replace( '/[^0-9+]/', '', (string) $vendor['phone'] );
+							echo ' &middot; <a href="tel:' . esc_attr( (string) $tel ) . '" class="efp-phone-link">' . esc_html( (string) $vendor['phone'] ) . '</a>';
+						}
+						echo '</div></div>';
+					}
+					echo '</div></div>';
+				}
+				break;
+
+			case 'event_types':
+				if ( ! empty( $event['categories'] ) ) {
+					echo '<div class="efp-card-block efp-card-cats"><div class="efp-top-cats">';
+					foreach ( $event['categories'] as $cat ) {
+						printf(
+							'<span class="efp-cat-tag" style="--efp-cat-color:%1$s;">%2$s</span>',
+							esc_attr( (string) $cat['color'] ),
+							esc_html( (string) $cat['name'] )
+						);
+					}
+					echo '</div></div>';
+				}
+				break;
+
+			case 'custom_meta':
+				if ( ! empty( $event['custom_meta'] ) ) {
+					$now   = time();
+					$start = (int) $inst['start_ts'];
+					$end   = (int) $inst['end_ts'];
+					$items = array();
+
+					foreach ( $event['custom_meta'] as $cm ) {
+						$vis     = (string) ( $cm['visibility'] ?? 'always' );
+						$visible = match ( $vis ) {
+							'before_event' => $now < $start,
+							'during_event' => $now >= $start && $now <= $end,
+							'after_event'  => $now > $end,
+							'logged_in'    => is_user_logged_in(),
+							default        => true,
+						};
+						if ( $visible ) {
+							$items[] = $cm;
+						}
+					}
+
+					if ( ! empty( $items ) ) {
+						echo '<div class="efp-card-block efp-card-custom-meta">';
+						foreach ( $items as $cm ) {
+							echo '<div class="efp-cm-row"><strong>' . esc_html( (string) $cm['label'] ) . ':</strong> ';
+							if ( 'file' === $cm['type'] ) {
+								echo '<a href="' . esc_url( (string) $cm['value'] ) . '" target="_blank" rel="noopener noreferrer" download class="efp-btn efp-btn-outline efp-btn-sm">&#128206; ' . esc_html__( 'Descargar archivo', 'eventflow-pro' ) . '</a>';
+							} elseif ( 'link' === $cm['type'] ) {
+								echo '<a href="' . esc_url( (string) $cm['value'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( (string) $cm['value'] ) . '</a>';
+							} else {
+								echo esc_html( (string) $cm['value'] );
+							}
+							echo '</div>';
+						}
+						echo '</div>';
+					}
 				}
 				break;
 
