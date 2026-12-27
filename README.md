@@ -2,13 +2,20 @@
 
 **EventFlow Pro** es una plataforma empresarial de gestión de eventos para WordPress diseñada con arquitectura modular (**Core + 27 Módulos activables**), PSR-4, PHP 8.2+ y experiencia visual minimalista, moderna y Mobile-First, con paridad funcional completa respecto a **EventON 5.1.3** y su ecosistema de addons.
 
-- **Versión actual:** `1.1.0`
+- **Versión actual:** `1.2.0`
 - **Requisitos:** WordPress `6.4+`, PHP `8.2+`
 - **Autor:** Abel Daza
 - **Soporte directo por WhatsApp:** [+51 994 447 715](https://wa.me/51994447715)
 - **Repositorio oficial:** https://github.com/AbelDM/EventFlow-Pro
 
 ---
+
+## Novedades de la versión 1.2.0
+
+- **Popups y Lightboxes optimizados:** El botón de cerrar (`×`) de todos los modales (EventCard Modal, Mapa ampliado, Galería Lightbox y Quickly Editor) ahora se muestra **fuera de la ventana emergente y en formato compacto (`26px`)**, evitando tapar títulos o contenido.
+- **Hub de Addons estilo EventON:** Nuevo panel **EventFlow Pro > Addons** con resumen de addons activos, estado de licencia Pro incluida, versión por addon, botones de acceso rápido y filtros instantáneos por categoría.
+- **Configuración dedicada para la Página de un Solo Evento (`Ajustes > Página de Evento`):** Selección de diseño (`Dos columnas con barra lateral`, `Tarjeta moderna`, `Minimalista`), ancho máximo configurable, cabecera Hero con degradado del color del evento, botón "Volver al calendario", botones de compartir (WhatsApp, Facebook, X, LinkedIn), ocultar título del tema y soporte opcional de comentarios.
+- **Integración nativa con WPBakery Page Builder (`vc_map`):** Incluye 3 elementos nativos bajo la categoría **EventFlow Pro** (*EventFlow Pro — Calendario*, *EventFlow Pro — Contadores* y *EventFlow Pro — Enviar Evento*) con selectores dinámicos de categorías, ubicaciones, organizadores, vistas y filtros.
 
 ## Novedades de la versión 1.1.0 (Paridad EventON 5.1.3)
 

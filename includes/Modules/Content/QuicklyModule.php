@@ -67,11 +67,12 @@ final class QuicklyModule extends AbstractModule {
 		}
 		$nonce = wp_create_nonce( 'efp_quickly_nonce' );
 		?>
-		<div id="efp-quickly-modal" style="display:none;position:fixed;inset:0;z-index:100001;background:rgba(15,23,42,.6);align-items:center;justify-content:center;padding:16px;">
-			<div style="background:#fff;border-radius:14px;max-width:480px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25);font-family:system-ui,sans-serif;">
-				<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+		<div id="efp-quickly-modal" style="display:none;position:fixed;inset:0;z-index:100001;background:rgba(15,23,42,.65);align-items:center;justify-content:center;padding:44px 16px 16px;">
+			<div style="position:relative;max-width:480px;width:100%;">
+				<button type="button" id="efp-quickly-close" aria-label="<?php esc_attr_e( 'Cerrar', 'eventflow-pro' ); ?>" style="position:absolute;top:-34px;right:0;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(15,23,42,.9);color:#fff;font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">&times;</button>
+				<div style="background:#fff;border-radius:14px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25);font-family:system-ui,sans-serif;">
+				<div style="margin-bottom:14px;">
 					<h3 style="margin:0;font-size:17px;color:#0f172a;"><?php esc_html_e( 'EventFlow Pro — Quickly Editor', 'eventflow-pro' ); ?></h3>
-					<button type="button" id="efp-quickly-close" style="border:0;background:transparent;font-size:22px;cursor:pointer;">&times;</button>
 				</div>
 				<form id="efp-quickly-form">
 					<input type="hidden" name="action" value="efp_quickly_save" />
@@ -103,6 +104,7 @@ final class QuicklyModule extends AbstractModule {
 					</div>
 					<div id="efp-quickly-msg" style="margin-top:10px;font-size:13px;font-weight:600;"></div>
 				</form>
+				</div>
 			</div>
 		</div>
 		<script>

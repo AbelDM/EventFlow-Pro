@@ -113,7 +113,20 @@ final class PostTypes {
 			'capability_type'    => 'post',
 			'has_archive'        => true,
 			'hierarchical'       => false,
-			'supports'           => array( 'title', 'editor', 'author', 'thumbnail', 'excerpt', 'revisions', 'custom-fields' ),
+			'supports'           => array_values(
+				array_filter(
+					array(
+						'title',
+						'editor',
+						'author',
+						'thumbnail',
+						'excerpt',
+						'revisions',
+						'custom-fields',
+						$this->plugin->options()->get( 'single_enable_comments', false ) ? 'comments' : null,
+					)
+				)
+			),
 		);
 
 		register_post_type( self::CPT, $args );

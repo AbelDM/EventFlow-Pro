@@ -162,7 +162,7 @@ final class Plugin {
 			'modules'  => sprintf(
 				'<a href="%s">%s</a>',
 				esc_url( $modules_url ),
-				esc_html__( 'Módulos', 'eventflow-pro' )
+				esc_html__( 'Addons', 'eventflow-pro' )
 			),
 			'updates'  => sprintf(
 				'<a href="%s">%s</a>',
@@ -207,7 +207,7 @@ final class Plugin {
 	}
 
 	/**
-	 * Boot optional subsystems implemented across phases (Core CPT, Admin, Frontend, REST API).
+	 * Boot optional subsystems implemented across phases (Core CPT, Admin, Frontend, REST API, Page Builders).
 	 */
 	private function boot_optional_subsystems(): void {
 		$subsystems = array(
@@ -219,6 +219,7 @@ final class Plugin {
 			'\\EventFlowPro\\Admin\\AdminManager',
 			'\\EventFlowPro\\Frontend\\FrontendManager',
 			'\\EventFlowPro\\API\\RestController',
+			'\\EventFlowPro\\Integrations\\WPBakeryIntegration',
 		);
 
 		foreach ( $subsystems as $class ) {

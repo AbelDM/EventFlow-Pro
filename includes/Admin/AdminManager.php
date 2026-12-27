@@ -109,8 +109,8 @@ final class AdminManager {
 
 		add_submenu_page(
 			'edit.php?post_type=' . PostTypes::CPT,
-			__( 'Módulos / Addons', 'eventflow-pro' ),
-			__( 'Módulos', 'eventflow-pro' ),
+			__( 'Addons y Extensiones — EventFlow Pro', 'eventflow-pro' ),
+			__( 'Addons', 'eventflow-pro' ),
 			$cap,
 			'efp-modules',
 			array( $this, 'render_modules_page' )
@@ -261,23 +261,45 @@ final class AdminManager {
 		$manager    = $this->plugin->modules();
 		$catalog    = $manager->get_catalog();
 		$categories = $manager->get_categories();
+		$total_cnt  = count( $catalog );
+		$active_cnt = 0;
+		foreach ( $catalog as $mid => $_m ) {
+			if ( $manager->is_enabled( $mid ) ) {
+				++$active_cnt;
+			}
+		}
+
+		$addon_links = array(
+			'checkins'  => admin_url( 'edit.php?post_type=' . PostTypes::CPT . '&page=efp-checkins' ),
+			'rsvp'      => admin_url( 'edit.php?post_type=' . PostTypes::CPT . '&page=efp-rsvps' ),
+			'ai_assist' => admin_url( 'admin.php?page=efp-settings&tab=automation' ),
+		);
 		?>
 		<div class="wrap efp-wrap">
 			<?php
 			$this->render_header(
-				__( 'Ecosistema de Módulos', 'eventflow-pro' ),
-				__( 'Activa únicamente los módulos que necesitas para mantener un rendimiento óptimo.', 'eventflow-pro' )
+				__( 'Addons de EventFlow Pro', 'eventflow-pro' ),
+				__( 'Activa o desactiva cada addon al estilo EventON para ampliar tu calendario sin sacrificar velocidad.', 'eventflow-pro' )
 			);
 			?>
 
+			<div class="efp-update-summary" style="margin-bottom:18px;justify-content:space-between;align-items:center;">
+				<div style="display:flex;flex-wrap:wrap;gap:20px;">
+					<div><strong><?php esc_html_e( 'Addons activos:', 'eventflow-pro' ); ?></strong> <span class="efp-status-pill efp-status-live_now"><?php echo esc_html( $active_cnt . ' / ' . $total_cnt ); ?></span></div>
+					<div><strong><?php esc_html_e( 'Licencia:', 'eventflow-pro' ); ?></strong> <span class="efp-status-pill efp-status-scheduled"><?php esc_html_e( 'EventFlow Pro — Todos los addons incluidos', 'eventflow-pro' ); ?></span></div>
+					<div><strong><?php esc_html_e( 'Versión del ecosistema:', 'eventflow-pro' ); ?></strong> <code>v<?php echo esc_html( EFP_VERSION ); ?></code></div>
+				</div>
+				<a href="<?php echo esc_url( admin_url( 'admin.php?page=efp-settings&tab=updates' ) ); ?>" class="button"><?php esc_html_e( 'Comprobar actualizaciones', 'eventflow-pro' ); ?></a>
+			</div>
+
 			<div class="efp-toolbar">
 				<div class="efp-filter-pills" data-efp-module-filters>
-					<button type="button" class="efp-pill is-active" data-cat="all"><?php esc_html_e( 'Todos', 'eventflow-pro' ); ?></button>
+					<button type="button" class="efp-pill is-active" data-cat="all"><?php echo esc_html( sprintf( __( 'Todos (%d)', 'eventflow-pro' ), $total_cnt ) ); ?></button>
 					<?php foreach ( $categories as $cat_slug => $cat_label ) : ?>
 						<button type="button" class="efp-pill" data-cat="<?php echo esc_attr( $cat_slug ); ?>"><?php echo esc_html( $cat_label ); ?></button>
 					<?php endforeach; ?>
 				</div>
-				<input type="search" id="efp-module-search" class="efp-search-input" placeholder="<?php esc_attr_e( 'Filtrar módulos...', 'eventflow-pro' ); ?>" />
+				<input type="search" id="efp-module-search" class="efp-search-input" placeholder="<?php esc_attr_e( 'Buscar addon...', 'eventflow-pro' ); ?>" />
 			</div>
 
 			<div class="efp-modules-grid" id="efp-modules-grid">
@@ -302,6 +324,12 @@ final class AdminManager {
 						</div>
 						<h3><?php echo esc_html( (string) $meta['name'] ); ?></h3>
 						<p><?php echo esc_html( (string) $meta['description'] ); ?></p>
+						<div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#64748b;">
+							<span><code>v<?php echo esc_html( EFP_VERSION ); ?></code> &middot; <?php echo $enabled ? '<strong style="color:#15803d;">' . esc_html__( 'Activo', 'eventflow-pro' ) . '</strong>' : esc_html__( 'Inactivo', 'eventflow-pro' ); ?></span>
+							<?php if ( isset( $addon_links[ $module_id ] ) && $enabled ) : ?>
+								<a href="<?php echo esc_url( $addon_links[ $module_id ] ); ?>" class="button button-small"><?php esc_html_e( 'Abrir', 'eventflow-pro' ); ?></a>
+							<?php endif; ?>
+						</div>
 						<?php if ( ! empty( $missing ) ) : ?>
 							<div class="efp-module-dep-warn">
 								<?php
@@ -613,6 +641,7 @@ final class AdminManager {
 
 		$tabs = array(
 			'general'      => __( 'General y Apariencia', 'eventflow-pro' ),
+			'single_event' => __( 'Página de Evento', 'eventflow-pro' ),
 			'integrations' => __( 'Mapas y Virtuales', 'eventflow-pro' ),
 			'automation'   => __( 'Webhooks e IA', 'eventflow-pro' ),
 			'updates'      => __( 'Actualizaciones', 'eventflow-pro' ),
@@ -626,7 +655,7 @@ final class AdminManager {
 			<?php
 			$this->render_header(
 				__( 'Ajustes de EventFlow Pro', 'eventflow-pro' ),
-				__( 'Configura apariencia, zonas horarias, integraciones, webhooks, uso de IA, actualizaciones desde GitHub y soporte técnico.', 'eventflow-pro' )
+				__( 'Configura apariencia, página de un solo evento, zonas horarias, integraciones, webhooks, uso de IA, actualizaciones y soporte técnico.', 'eventflow-pro' )
 			);
 			?>
 
@@ -646,7 +675,7 @@ final class AdminManager {
 				<input type="search" id="efp-settings-search" class="efp-search-input" placeholder="<?php esc_attr_e( 'Buscar un ajuste en esta página...', 'eventflow-pro' ); ?>" />
 			</div>
 
-			<?php if ( 'general' === $tab || 'integrations' === $tab || 'automation' === $tab ) : ?>
+			<?php if ( in_array( $tab, array( 'general', 'single_event', 'integrations', 'automation' ), true ) ) : ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="efp-panel" id="efp-settings-form">
 					<input type="hidden" name="action" value="efp_save_settings" />
 					<input type="hidden" name="tab" value="<?php echo esc_attr( $tab ); ?>" />
@@ -717,6 +746,35 @@ final class AdminManager {
 							<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=efp_export_csv' ), 'efp_export_csv_nonce' ) ); ?>" class="button"><?php esc_html_e( 'Exportar todos los eventos (CSV)', 'eventflow-pro' ); ?></a>
 							<a href="<?php echo esc_url( Recurrence::get_ics_url( 0 ) ); ?>" class="button"><?php esc_html_e( 'Descargar calendario completo (.ICS)', 'eventflow-pro' ); ?></a>
 						</p>
+					<?php elseif ( 'single_event' === $tab ) : ?>
+						<h2><?php esc_html_e( 'Configuración de Página de un Solo Evento (Single Event)', 'eventflow-pro' ); ?></h2>
+						<p class="description" style="margin-bottom:16px;"><?php esc_html_e( 'Personaliza el diseño, cabecera, barra lateral, compartir en redes sociales y comentarios en la vista individual de cada evento.', 'eventflow-pro' ); ?></p>
+						<div class="efp-field-grid">
+							<div class="efp-field">
+								<label for="single_layout"><?php esc_html_e( 'Diseño de página individual', 'eventflow-pro' ); ?></label>
+								<select id="single_layout" name="efp_settings[single_layout]">
+									<option value="two_columns" <?php selected( (string) ( $settings['single_layout'] ?? 'two_columns' ), 'two_columns' ); ?>><?php esc_html_e( 'Dos columnas (Contenido + Barra lateral de acciones)', 'eventflow-pro' ); ?></option>
+									<option value="modern_card" <?php selected( (string) ( $settings['single_layout'] ?? '' ), 'modern_card' ); ?>><?php esc_html_e( 'Tarjeta moderna centrada (1 columna)', 'eventflow-pro' ); ?></option>
+									<option value="minimal" <?php selected( (string) ( $settings['single_layout'] ?? '' ), 'minimal' ); ?>><?php esc_html_e( 'Minimalista limpio', 'eventflow-pro' ); ?></option>
+								</select>
+							</div>
+							<div class="efp-field">
+								<label for="single_max_width"><?php esc_html_e( 'Ancho máximo del contenedor (px)', 'eventflow-pro' ); ?></label>
+								<input type="number" min="560" max="1600" id="single_max_width" name="efp_settings[single_max_width]" value="<?php echo esc_attr( (string) ( $settings['single_max_width'] ?? 1040 ) ); ?>" />
+							</div>
+							<div class="efp-field">
+								<label for="single_back_to_calendar_url"><?php esc_html_e( 'URL del botón "Volver al calendario" (opcional)', 'eventflow-pro' ); ?></label>
+								<input type="url" id="single_back_to_calendar_url" name="efp_settings[single_back_to_calendar_url]" value="<?php echo esc_attr( (string) ( $settings['single_back_to_calendar_url'] ?? '' ) ); ?>" placeholder="https://tusitio.com/eventos/" />
+							</div>
+							<div class="efp-field efp-field-checkbox">
+								<label><input type="checkbox" name="efp_settings[single_show_hero]" value="1" <?php checked( ! empty( $settings['single_show_hero'] ) ); ?> /> <?php esc_html_e( 'Mostrar cabecera Hero con degradado del color del evento', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[single_show_sidebar]" value="1" <?php checked( ! empty( $settings['single_show_sidebar'] ) ); ?> /> <?php esc_html_e( 'Mostrar barra lateral con resumen y botones Google Calendar / ICS', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[single_show_share_buttons]" value="1" <?php checked( ! empty( $settings['single_show_share_buttons'] ) ); ?> /> <?php esc_html_e( 'Mostrar botones para compartir (WhatsApp, Facebook, X, LinkedIn)', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[hide_single_event_title]" value="1" <?php checked( ! empty( $settings['hide_single_event_title'] ) ); ?> /> <?php esc_html_e( 'Ocultar el título nativo del tema (recomendado si activas cabecera Hero)', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[single_enable_comments]" value="1" <?php checked( ! empty( $settings['single_enable_comments'] ) ); ?> /> <?php esc_html_e( 'Habilitar comentarios de WordPress en eventos', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[single_show_related]" value="1" <?php checked( ! empty( $settings['single_show_related'] ) ); ?> /> <?php esc_html_e( 'Mostrar eventos relacionados en la página individual', 'eventflow-pro' ); ?></label>
+							</div>
+						</div>
 					<?php elseif ( 'integrations' === $tab ) : ?>
 						<div class="efp-field-grid">
 							<div class="efp-field">
@@ -973,6 +1031,16 @@ final class AdminManager {
 				$clean['hide_single_event_title'] = ! empty( $raw['hide_single_event_title'] );
 				$clean['enable_schema_jsonld']    = ! empty( $raw['enable_schema_jsonld'] );
 				$clean['custom_css']              = wp_strip_all_tags( (string) ( $raw['custom_css'] ?? '' ) );
+			} elseif ( 'single_event' === $tab ) {
+				$clean['single_layout']               = in_array( (string) ( $raw['single_layout'] ?? 'two_columns' ), array( 'two_columns', 'modern_card', 'minimal' ), true ) ? (string) $raw['single_layout'] : 'two_columns';
+				$clean['single_max_width']            = max( 560, min( 1600, absint( $raw['single_max_width'] ?? 1040 ) ) );
+				$clean['single_back_to_calendar_url'] = esc_url_raw( (string) ( $raw['single_back_to_calendar_url'] ?? '' ) );
+				$clean['single_show_hero']            = ! empty( $raw['single_show_hero'] );
+				$clean['single_show_sidebar']         = ! empty( $raw['single_show_sidebar'] );
+				$clean['single_show_share_buttons']   = ! empty( $raw['single_show_share_buttons'] );
+				$clean['hide_single_event_title']     = ! empty( $raw['hide_single_event_title'] );
+				$clean['single_enable_comments']      = ! empty( $raw['single_enable_comments'] );
+				$clean['single_show_related']         = ! empty( $raw['single_show_related'] );
 			} elseif ( 'integrations' === $tab ) {
 				$clean['map_provider']             = in_array( (string) ( $raw['map_provider'] ?? 'osm' ), array( 'osm', 'google' ), true ) ? (string) $raw['map_provider'] : 'osm';
 				$clean['google_maps_lang']         = sanitize_text_field( (string) ( $raw['google_maps_lang'] ?? 'es' ) );

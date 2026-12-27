@@ -537,8 +537,16 @@
 
 		const overlay = document.createElement('div');
 		overlay.className = 'efp-lightbox-overlay';
-		overlay.innerHTML = '<img src="' + src.replace(/"/g, '&quot;') + '" alt="" />';
-		overlay.addEventListener('click', () => overlay.remove());
+		overlay.innerHTML =
+			'<div class="efp-lightbox-shell">' +
+			'<button type="button" class="efp-modal-close efp-lightbox-close" aria-label="Cerrar">&times;</button>' +
+			'<img src="' + src.replace(/"/g, '&quot;') + '" alt="" />' +
+			'</div>';
+		overlay.addEventListener('click', (ev) => {
+			if (ev.target === overlay || ev.target.classList.contains('efp-lightbox-close')) {
+				overlay.remove();
+			}
+		});
 		document.body.appendChild(overlay);
 	});
 })();
@@ -587,9 +595,11 @@
 		const overlay = document.createElement('div');
 		overlay.className = 'efp-map-lightbox';
 		overlay.innerHTML =
-			'<div class="efp-map-lightbox-box">' +
+			'<div class="efp-map-lightbox-shell">' +
 			'<button type="button" class="efp-map-lightbox-close" aria-label="Cerrar">&times;</button>' +
+			'<div class="efp-map-lightbox-box">' +
 			'<div class="efp-map-lightbox-canvas" style="width:100%;height:100%;"></div>' +
+			'</div>' +
 			'</div>';
 
 		overlay.addEventListener('click', (ev) => {

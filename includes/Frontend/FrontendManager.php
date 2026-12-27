@@ -363,9 +363,11 @@ final class FrontendManager {
 			<!-- Shared Lightbox / Modal Container -->
 			<div class="efp-modal" data-efp-modal hidden role="dialog" aria-modal="true">
 				<div class="efp-modal-backdrop" data-efp-modal-close></div>
-				<div class="efp-modal-dialog">
+				<div class="efp-modal-shell">
 					<button type="button" class="efp-modal-close" data-efp-modal-close aria-label="<?php esc_attr_e( 'Cerrar', 'eventflow-pro' ); ?>">&times;</button>
-					<div class="efp-modal-content" data-efp-modal-content></div>
+					<div class="efp-modal-dialog">
+						<div class="efp-modal-content" data-efp-modal-content></div>
+					</div>
 				</div>
 			</div>
 		</div>
@@ -529,7 +531,7 @@ final class FrontendManager {
 	}
 
 	/**
-	 * Append structured EventCard blocks automatically on single `efp_event` pages.
+	 * Render configurable Single Event Page layout on singular `efp_event` pages.
 	 */
 	public function enhance_single_event_content( string $content ): string {
 		if ( ! is_singular( PostTypes::CPT ) || ! in_the_loop() || ! is_main_query() ) {
@@ -542,9 +544,101 @@ final class FrontendManager {
 		}
 
 		$this->enqueue_frontend_assets( true );
-		$event = EventQuery::hydrate( $post );
-		$lang  = (string) $this->plugin->options()->get( 'active_language_slot', 'L1' );
 
-		return '<div class="efp-single-event-wrap">' . CardRenderer::render_card_body( $event, $lang ) . '</div>';
+		$opts        = $this->plugin->options();
+		$event       = EventQuery::hydrate( $post );
+		$lang        = (string) $opts->get( 'active_language_slot', 'L1' );
+		$layout      = sanitize_key( (string) $opts->get( 'single_layout', 'two_columns' ) );
+		$max_width   = max( 560, min( 1600, absint( $opts->get( 'single_max_width', 1040 ) ) ) );
+		$show_hero   = (bool) $opts->get( 'single_show_hero', true );
+		$show_side   = (bool) $opts->get( 'single_show_sidebar', true ) && 'two_columns' === $layout;
+		$show_share  = (bool) $opts->get( 'single_show_share_buttons', true );
+		$back_url    = trim( (string) $opts->get( 'single_back_to_calendar_url', '' ) );
+		$inst        = $event['instance'];
+		$share_url   = rawurlencode( (string) $event['permalink'] );
+		$share_title = rawurlencode( (string) $event['title'] );
+
+		ob_start();
+		?>
+		<div class="efp-single-event-wrap efp-single-layout-<?php echo esc_attr( $layout ); ?>"
+			style="max-width:<?php echo esc_attr( (string) $max_width ); ?>px;--efp-event-color:<?php echo esc_attr( (string) $event['color'] ); ?>;">
+
+			<?php if ( '' !== $back_url ) : ?>
+				<div class="efp-single-backbar">
+					<a href="<?php echo esc_url( $back_url ); ?>" class="efp-btn efp-btn-ghost efp-btn-sm">&larr; <?php esc_html_e( 'Volver al calendario', 'eventflow-pro' ); ?></a>
+				</div>
+			<?php endif; ?>
+
+			<?php if ( $show_hero ) : ?>
+				<header class="efp-single-hero">
+					<div class="efp-single-hero-meta">
+						<span class="efp-pill-badge efp-pill-status-<?php echo esc_attr( (string) $event['status'] ); ?>">
+							<?php echo esc_html( Translator::t( 'status_' . $event['status'], ucfirst( (string) $event['status'] ), $lang ) ); ?>
+						</span>
+						<?php if ( ! empty( $event['duration_human'] ) ) : ?>
+							<span class="efp-version-pill"><?php echo esc_html( (string) $event['duration_human'] ); ?></span>
+						<?php endif; ?>
+					</div>
+					<h1 class="efp-single-hero-title"><?php echo esc_html( (string) $event['title'] ); ?></h1>
+					<?php if ( ! empty( $event['subtitle'] ) ) : ?>
+						<p class="efp-single-hero-sub"><?php echo esc_html( (string) $event['subtitle'] ); ?></p>
+					<?php endif; ?>
+				</header>
+			<?php endif; ?>
+
+			<div class="efp-single-grid <?php echo $show_side ? 'has-sidebar' : ''; ?>">
+				<div class="efp-single-main">
+					<?php echo CardRenderer::render_card_body( $event, $lang ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				</div>
+
+				<?php if ( $show_side ) : ?>
+					<aside class="efp-single-sidebar">
+						<div class="efp-card-block">
+							<h4>&#128197; <?php esc_html_e( 'Resumen del Evento', 'eventflow-pro' ); ?></h4>
+							<p><strong><?php esc_html_e( 'Inicio:', 'eventflow-pro' ); ?></strong> <?php echo esc_html( $inst['start_date'] . ' ' . $inst['start_time'] ); ?></p>
+							<p><strong><?php esc_html_e( 'Fin:', 'eventflow-pro' ); ?></strong> <?php echo esc_html( $inst['end_date'] . ' ' . $inst['end_time'] ); ?></p>
+							<p><strong><?php esc_html_e( 'Zona horaria:', 'eventflow-pro' ); ?></strong> <?php echo esc_html( (string) $inst['timezone'] ); ?></p>
+							<?php if ( ! empty( $event['location']['name'] ) ) : ?>
+								<p><strong><?php esc_html_e( 'Ubicación:', 'eventflow-pro' ); ?></strong> <?php echo esc_html( (string) $event['location']['name'] ); ?></p>
+							<?php endif; ?>
+							<div class="efp-single-side-actions">
+								<?php if ( ! empty( $event['gcal_url'] ) ) : ?>
+									<a href="<?php echo esc_url( (string) $event['gcal_url'] ); ?>" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-primary" style="width:100%;"><?php echo esc_html( Translator::t( 'add_google_calendar', 'Añadir a Google Calendar', $lang ) ); ?></a>
+								<?php endif; ?>
+								<?php if ( ! empty( $event['ics_url'] ) ) : ?>
+									<a href="<?php echo esc_url( (string) $event['ics_url'] ); ?>" class="efp-btn efp-btn-outline" style="width:100%;"><?php echo esc_html( Translator::t( 'download_ics', 'Descargar ICS', $lang ) ); ?></a>
+								<?php endif; ?>
+							</div>
+						</div>
+
+						<?php if ( $show_share ) : ?>
+							<div class="efp-card-block efp-single-share">
+								<h4>&#128279; <?php esc_html_e( 'Compartir evento', 'eventflow-pro' ); ?></h4>
+								<div class="efp-share-links">
+									<a href="https://wa.me/?text=<?php echo esc_attr( $share_title . '%20' . $share_url ); ?>" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-outline efp-btn-sm">WhatsApp</a>
+									<a href="https://www.facebook.com/sharer/sharer.php?u=<?php echo esc_attr( $share_url ); ?>" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-outline efp-btn-sm">Facebook</a>
+									<a href="https://twitter.com/intent/tweet?text=<?php echo esc_attr( $share_title ); ?>&url=<?php echo esc_attr( $share_url ); ?>" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-outline efp-btn-sm">X</a>
+									<a href="https://www.linkedin.com/sharing/share-offsite/?url=<?php echo esc_attr( $share_url ); ?>" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-outline efp-btn-sm">LinkedIn</a>
+								</div>
+							</div>
+						<?php endif; ?>
+					</aside>
+				<?php endif; ?>
+			</div>
+
+			<?php if ( $show_share && ! $show_side ) : ?>
+				<div class="efp-card-block efp-single-share" style="margin-top:16px;">
+					<h4>&#128279; <?php esc_html_e( 'Compartir evento', 'eventflow-pro' ); ?></h4>
+					<div class="efp-share-links">
+						<a href="https://wa.me/?text=<?php echo esc_attr( $share_title . '%20' . $share_url ); ?>" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-outline efp-btn-sm">WhatsApp</a>
+						<a href="https://www.facebook.com/sharer/sharer.php?u=<?php echo esc_attr( $share_url ); ?>" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-outline efp-btn-sm">Facebook</a>
+						<a href="https://twitter.com/intent/tweet?text=<?php echo esc_attr( $share_title ); ?>&url=<?php echo esc_attr( $share_url ); ?>" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-outline efp-btn-sm">X</a>
+						<a href="https://www.linkedin.com/sharing/share-offsite/?url=<?php echo esc_attr( $share_url ); ?>" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-outline efp-btn-sm">LinkedIn</a>
+					</div>
+				</div>
+			<?php endif; ?>
+		</div>
+		<?php
+		return (string) ob_get_clean();
 	}
 }
