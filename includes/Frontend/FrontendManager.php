@@ -357,31 +357,29 @@ final class FrontendManager {
 
 			<?php if ( ! $is_now ) : ?>
 				<!-- Top Navigation Bar: Month Jumper & View Switcher -->
-				<div class="efp-cal-header <?php echo $is_past ? 'is-past-only' : ''; ?>">
-					<?php if ( ! $is_past ) : ?>
-						<div class="efp-month-nav">
-							<button type="button" class="efp-nav-btn" data-efp-prev aria-label="<?php esc_attr_e( 'Mes anterior', 'eventflow-pro' ); ?>">&lsaquo;</button>
-							<div class="efp-month-jumper">
-								<select class="efp-jumper-month" aria-label="<?php echo esc_attr( Translator::t( 'month_jumper_label', 'Ir al mes', $lang ) ); ?>">
-									<?php for ( $m = 1; $m <= 12; $m++ ) : ?>
-										<option value="<?php echo esc_attr( (string) $m ); ?>" <?php selected( $current_month, $m ); ?>>
-											<?php echo esc_html( date_i18n( 'F', gmmktime( 0, 0, 0, $m, 1, $current_year ) ) ); ?>
-										</option>
-									<?php endfor; ?>
-								</select>
-								<select class="efp-jumper-year" aria-label="<?php esc_attr_e( 'Año', 'eventflow-pro' ); ?>">
-									<?php for ( $y = $current_year - 2; $y <= $current_year + 3; $y++ ) : ?>
-										<option value="<?php echo esc_attr( (string) $y ); ?>" <?php selected( $current_year, $y ); ?>><?php echo esc_html( (string) $y ); ?></option>
-									<?php endfor; ?>
-								</select>
-							</div>
-							<button type="button" class="efp-nav-btn" data-efp-next aria-label="<?php esc_attr_e( 'Mes siguiente', 'eventflow-pro' ); ?>">&rsaquo;</button>
-							<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm" data-efp-today><?php echo esc_html( Translator::t( 'today', 'Hoy', $lang ) ); ?></button>
-							<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm efp-past-toggle-btn" data-efp-toggle-past>
-								&#128337; <?php echo esc_html( Translator::t( 'view_past_events', 'Ver eventos pasados', $lang ) ); ?>
-							</button>
+				<div class="efp-cal-header">
+					<div class="efp-month-nav">
+						<button type="button" class="efp-nav-btn" data-efp-prev aria-label="<?php esc_attr_e( 'Mes anterior', 'eventflow-pro' ); ?>">&lsaquo;</button>
+						<div class="efp-month-jumper">
+							<select class="efp-jumper-month" aria-label="<?php echo esc_attr( Translator::t( 'month_jumper_label', 'Ir al mes', $lang ) ); ?>">
+								<?php for ( $m = 1; $m <= 12; $m++ ) : ?>
+									<option value="<?php echo esc_attr( (string) $m ); ?>" <?php selected( $current_month, $m ); ?>>
+										<?php echo esc_html( date_i18n( 'F', gmmktime( 0, 0, 0, $m, 1, $current_year ) ) ); ?>
+									</option>
+								<?php endfor; ?>
+							</select>
+							<select class="efp-jumper-year" aria-label="<?php esc_attr_e( 'Año', 'eventflow-pro' ); ?>">
+								<?php for ( $y = $current_year - 2; $y <= $current_year + 3; $y++ ) : ?>
+									<option value="<?php echo esc_attr( (string) $y ); ?>" <?php selected( $current_year, $y ); ?>><?php echo esc_html( (string) $y ); ?></option>
+								<?php endfor; ?>
+							</select>
 						</div>
-					<?php endif; ?>
+						<button type="button" class="efp-nav-btn" data-efp-next aria-label="<?php esc_attr_e( 'Mes siguiente', 'eventflow-pro' ); ?>">&rsaquo;</button>
+						<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm" data-efp-today><?php echo esc_html( Translator::t( 'today', 'Hoy', $lang ) ); ?></button>
+						<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm efp-past-toggle-btn <?php echo $is_past ? 'is-active' : ''; ?>" data-efp-toggle-past>
+							&#128337; <?php echo esc_html( Translator::t( 'view_past_events', 'Ver eventos pasados', $lang ) ); ?>
+						</button>
+					</div>
 
 					<div class="efp-view-switcher">
 						<?php

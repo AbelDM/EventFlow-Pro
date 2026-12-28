@@ -279,15 +279,15 @@
 		});
 
 		pastBtn?.addEventListener('click', () => {
-			state.past_only = 'yes';
-			state.happening_now = 'no';
-			const monthNav = cal.querySelector('.efp-month-nav');
-			const calHeader = cal.querySelector('.efp-cal-header');
-			if (monthNav) {
-				monthNav.hidden = true;
+			const nextActive = state.past_only !== 'yes';
+			state.past_only = nextActive ? 'yes' : 'no';
+			if (nextActive) {
+				state.happening_now = 'no';
 			}
-			if (calHeader) {
-				calHeader.classList.add('is-past-only');
+			pastBtn.classList.toggle('is-active', nextActive);
+			pastBtn.setAttribute('aria-pressed', nextActive ? 'true' : 'false');
+			if (jumperWrap) {
+				jumperWrap.classList.toggle('is-past-mode', nextActive);
 			}
 			fetchCalendar(false);
 		});

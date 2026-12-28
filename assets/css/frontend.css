@@ -2820,20 +2820,12 @@
 }
 
 /* ==========================================================================
-   EventFlow Pro v1.10.0 — Ultra-Compact List View, Registration Helper Note,
-   Configurable Live Now Banner & Clean Past-Only Header
+   EventFlow Pro v1.10.1 — EventON-Style List Box Height Fix (Eliminate 220px
+   Empty Space), Restore Prominent 96px Thumbnail & Large White/Black Date Badge,
+   Registration Helper Note & Configurable Live Now Banner
    ========================================================================== */
 
-/* 1. Past-Only Header (no Month/Year/Today/Past controls) */
-.efp-cal-header.is-past-only {
-	justify-content: flex-end;
-}
-
-.efp-cal-header.is-past-only .efp-month-nav {
-	display: none !important;
-}
-
-/* 2. Registration CTA Button + Helper Note Side-by-Side */
+/* 1. Registration CTA Button + Helper Note Side-by-Side */
 .efp-reg-cta-row {
 	display: flex;
 	flex-wrap: wrap;
@@ -2853,7 +2845,7 @@
 	color: #334155;
 }
 
-/* 3. Configurable Live Now Banner Background with Auto-Contrast */
+/* 2. Configurable Live Now Banner Background with Auto-Contrast */
 .efp-livenow-banner {
 	background: var(--efp-livenow-bg, #0f172a) !important;
 	padding: 12px 18px;
@@ -2867,113 +2859,146 @@
 	color: #ffffff !important;
 }
 
-/* 4. Ultra-Compact Minimalist Event List View */
+/* 3. EventON-Style List Box: Fix 220px flex-basis column height bug & theme resets */
 .efp-events-list {
-	gap: 6px !important;
+	gap: 10px !important;
+}
+
+article.efp-event-item {
+	margin: 0 !important;
+	padding: 0 !important;
+	min-height: 0 !important;
+	height: auto !important;
+	border-left-width: 5px;
+}
+
+.efp-eventcard[hidden] {
+	display: none !important;
 }
 
 .efp-eventtop {
-	padding: 7px 12px !important;
-	gap: 10px !important;
+	display: flex !important;
+	flex-wrap: nowrap !important;
+	align-items: center !important;
+	gap: 16px !important;
+	padding: 12px 16px !important;
 	min-height: 0 !important;
+	height: auto !important;
 }
 
 .efp-top-left {
-	gap: 8px !important;
-	align-items: center;
+	display: flex !important;
+	align-items: center !important;
+	gap: 12px !important;
+	flex-shrink: 0 !important;
 }
 
+/* Restore prominent 96px thumbnail */
 .efp-top-thumb {
-	width: 54px !important;
-	height: 54px !important;
-	flex: 0 0 54px !important;
-	border-radius: 8px !important;
+	width: 96px !important;
+	height: 96px !important;
+	flex: 0 0 96px !important;
+	border-radius: 12px !important;
 }
 
+/* Restore prominent large White/Black Date Badge */
 .efp-event-item .efp-date-badge,
 .efp-event-item.is-dark-bg .efp-date-badge,
 .efp-event-item.is-light-bg .efp-date-badge {
-	min-width: 54px !important;
-	padding: 4px 7px !important;
-	border-radius: 8px !important;
+	min-width: 82px !important;
+	padding: 10px 14px !important;
+	border-radius: 12px !important;
 }
 
 .efp-event-item .efp-date-badge .efp-date-day,
 .efp-event-item.is-dark-bg .efp-date-badge .efp-date-day,
 .efp-event-item.is-light-bg .efp-date-badge .efp-date-day {
-	font-size: 18px !important;
+	font-size: 28px !important;
 	line-height: 1 !important;
 }
 
 .efp-event-item .efp-date-badge .efp-date-mon,
 .efp-event-item.is-dark-bg .efp-date-badge .efp-date-mon,
 .efp-event-item.is-light-bg .efp-date-badge .efp-date-mon {
-	font-size: 10px !important;
-	line-height: 1.1 !important;
-	margin-top: 1px !important;
+	font-size: 13px !important;
+	line-height: 1.15 !important;
+	margin-top: 3px !important;
 }
 
 .efp-event-item .efp-date-badge .efp-date-year,
 .efp-event-item.is-dark-bg .efp-date-badge .efp-date-year,
 .efp-event-item.is-light-bg .efp-date-badge .efp-date-year {
-	font-size: 9px !important;
-	line-height: 1.1 !important;
+	font-size: 12px !important;
+	line-height: 1.15 !important;
+	margin-top: 1px !important;
+}
+
+/* CRITICAL FIX: prevent flex-basis: 220px from becoming height: 220px inside column flex .efp-top-head */
+.efp-top-head .efp-top-title-group {
+	flex: 0 1 auto !important;
+	min-height: 0 !important;
+	height: auto !important;
+	width: 100%;
 }
 
 .efp-top-main {
+	flex: 1 1 auto !important;
+	min-width: 0 !important;
+	display: flex !important;
+	flex-direction: column !important;
+	justify-content: center !important;
+	gap: 6px !important;
+}
+
+.efp-top-head {
+	display: flex !important;
+	flex-direction: column !important;
 	gap: 2px !important;
 }
 
-.efp-event-title {
-	line-height: 1.2 !important;
+.efp-top-head .efp-event-title {
 	margin: 0 !important;
+	line-height: 1.25 !important;
 }
 
 .efp-top-head .efp-event-subtitle {
-	margin: 1px 0 0 !important;
-	line-height: 1.25 !important;
-	font-size: 12.5px !important;
-	-webkit-line-clamp: 1;
+	margin: 3px 0 0 !important;
+	line-height: 1.35 !important;
+	-webkit-line-clamp: 2;
 }
 
 .efp-top-bottom {
-	flex-direction: row !important;
-	flex-wrap: wrap !important;
-	align-items: center !important;
-	gap: 3px 10px !important;
-	padding-top: 3px !important;
+	display: flex !important;
+	flex-direction: column !important;
+	gap: 5px !important;
+	padding-top: 6px !important;
 	margin-top: 2px !important;
 }
 
 .efp-top-org-text {
 	margin: 0 !important;
-	font-size: 11.5px !important;
-	line-height: 1.25 !important;
+	font-size: var(--efp-typo-list-meta-size, 13px) !important;
+	line-height: 1.35 !important;
 }
 
 .efp-top-bottom-meta {
-	gap: 4px 8px !important;
-	font-size: 11.5px !important;
-	line-height: 1.25 !important;
+	display: flex !important;
+	flex-wrap: wrap !important;
+	align-items: center !important;
+	gap: 6px 12px !important;
+	font-size: var(--efp-typo-list-meta-size, 13px) !important;
+	line-height: 1.35 !important;
 }
 
-.efp-top-pills .efp-pill-badge {
-	padding: 1px 7px !important;
-	font-size: 10px !important;
-	line-height: 1.3 !important;
-}
-
-.efp-eventtop .efp-countdown-top {
-	padding: 2px 8px !important;
-	gap: 5px !important;
-	font-size: 11px !important;
-}
-
-@media (max-width: 640px) {
+@media (max-width: 680px) {
+	.efp-eventtop {
+		flex-wrap: wrap !important;
+		align-items: flex-start !important;
+	}
 	.efp-top-thumb {
-		width: 48px !important;
-		height: 48px !important;
-		flex: 0 0 48px !important;
+		width: 76px !important;
+		height: 76px !important;
+		flex: 0 0 76px !important;
 	}
 }
 

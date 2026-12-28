@@ -2,13 +2,18 @@
 
 **EventFlow Pro** es una plataforma empresarial de gestión de eventos para WordPress diseñada con arquitectura modular (**Core + 25 Módulos activables**), PSR-4, PHP 8.2+ y experiencia visual minimalista, moderna y Mobile-First, con paridad funcional completa respecto a **EventON 5.1.3** y su ecosistema de addons.
 
-- **Versión actual:** `1.10.0`
+- **Versión actual:** `1.10.1`
 - **Requisitos:** WordPress `6.4+`, PHP `8.2+`
 - **Autor:** Abel Daza
 - **Soporte directo por WhatsApp:** [+51 994 447 715](https://wa.me/51994447715)
 - **Repositorio oficial:** https://github.com/AbelDM/EventFlow-Pro
 
 ---
+
+## Novedades de la versión 1.10.1
+
+- **Corrección real de altura en la vista de Lista estilo EventON:** Eliminado el espacio vertical vacío de `220px` causado por `flex-basis: 220px` dentro de `.efp-top-head` (columna flex) y reforzado el reseteo de estilos de temas en `article.efp-event-item`. Ahora la caja se ajusta exactamente a su contenido sin espacio vacío, restaurando la **miniatura grande (`96×96px`)** y la **fecha destacada blanca/negra grande (`28px`)**.
+- **Restaurada la barra de navegación en Ver eventos pasados (comportamiento `v1.9.0`):** Se mantienen visibles las opciones de **Mes, Año, Hoy y Ver eventos pasados** para alternar libremente entre eventos actuales y pasados.
 
 ## Novedades de la versión 1.10.0
 
@@ -169,7 +174,7 @@ Activa o desactiva cada módulo desde **EventFlow Pro > Addons** para mantener e
 ## Instalación y Actualizaciones Automáticas
 
 1. Descarga el paquete instalable desde:
-   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.10.0.zip
+   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.10.1.zip
 2. Súbelo en **WordPress > Plugins > Añadir nuevo > Subir plugin** y actívalo.
 3. El actualizador integrado (`includes/Core/Updater.php`) consulta automáticamente:
    `https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/info.json`
