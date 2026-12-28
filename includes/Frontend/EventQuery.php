@@ -420,6 +420,7 @@ final class EventQuery {
 			'thumbnail'           => (string) get_the_post_thumbnail_url( $id, 'large' ),
 			'custom_thumb'        => (string) get_post_meta( $id, '_efp_custom_thumb_url', true ),
 			'color'               => $color,
+			'color_scheme'        => (string) get_post_meta( $id, '_efp_color_scheme', true ) ?: 'auto',
 			'eventtop_text_color' => (string) get_post_meta( $id, '_efp_eventtop_text_color', true ),
 			'hide_single_title'   => (bool) get_post_meta( $id, '_efp_hide_single_title', true ),
 			'checkin_time'        => (string) get_post_meta( $id, '_efp_checkin_time', true ),

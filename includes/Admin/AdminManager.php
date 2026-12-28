@@ -831,8 +831,9 @@ final class AdminManager {
 							'list_title'  => array( 'label' => __( 'Lista de Eventos — Títulos', 'eventflow-pro' ), 'def_size' => 17, 'def_weight' => '700' ),
 							'list_meta'   => array( 'label' => __( 'Lista de Eventos — Subtítulos, Fechas y Metadatos', 'eventflow-pro' ), 'def_size' => 13, 'def_weight' => '500' ),
 							'btn'         => array( 'label' => __( 'Botones (Calendario, Filtros y Acciones)', 'eventflow-pro' ), 'def_size' => 13, 'def_weight' => '600' ),
-							'popup_title' => array( 'label' => __( 'Popups / EventCard — Títulos y Encabezados', 'eventflow-pro' ), 'def_size' => 22, 'def_weight' => '700' ),
-							'popup_body'  => array( 'label' => __( 'Popups / EventCard — Textos y Descripciones', 'eventflow-pro' ), 'def_size' => 14, 'def_weight' => '400' ),
+							'popup_title'   => array( 'label' => __( 'Popups — Título principal del evento (Cabecera)', 'eventflow-pro' ), 'def_size' => 22, 'def_weight' => '700' ),
+							'popup_heading' => array( 'label' => __( 'Popups / EventCard — Encabezados de Sección (Detalle del evento, Fecha y Hora, Ubicación, Organizado por, Guardar en calendario, etc.)', 'eventflow-pro' ), 'def_size' => 15, 'def_weight' => '700' ),
+							'popup_body'    => array( 'label' => __( 'Popups / EventCard — Textos y Descripciones', 'eventflow-pro' ), 'def_size' => 14, 'def_weight' => '400' ),
 						);
 						?>
 						<h2><?php esc_html_e( 'Tipografía y Textos Configurables', 'eventflow-pro' ); ?></h2>
@@ -1170,7 +1171,7 @@ final class AdminManager {
 				$clean['custom_css']                = wp_strip_all_tags( (string) ( $raw['custom_css'] ?? '' ) );
 			} elseif ( 'typography' === $tab ) {
 				$allowed_weights = array( '400', '500', '600', '700', '800' );
-				foreach ( array( 'filters', 'list_title', 'list_meta', 'btn', 'popup_title', 'popup_body' ) as $gk ) {
+				foreach ( array( 'filters', 'list_title', 'list_meta', 'btn', 'popup_title', 'popup_heading', 'popup_body' ) as $gk ) {
 					$col = trim( (string) ( $raw[ 'typo_' . $gk . '_color' ] ?? '' ) );
 					$clean[ 'typo_' . $gk . '_color' ]  = '' !== $col ? ( sanitize_hex_color( $col ) ?: '' ) : '';
 					$clean[ 'typo_' . $gk . '_size' ]   = max( 10, min( 42, absint( $raw[ 'typo_' . $gk . '_size' ] ?? 14 ) ) );

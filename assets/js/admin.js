@@ -474,26 +474,44 @@
 		});
 	});
 
-	// 4B. EventON-style Event Color Side MetaBox Swatches
+	// 4B. EventON-style Event Color Side MetaBox Swatches & Light/Dark Preview
 	const eventColorInput = document.getElementById('efp_color');
+	const colorSchemeSel = document.getElementById('efp_color_scheme');
 	const colorPreviewBar = document.getElementById('efp-color-preview-bar');
 	const colorHexLabel = document.getElementById('efp-color-hex-label');
 	if (eventColorInput) {
+		function isDarkHex(hex) {
+			const h = String(hex || '').replace('#', '');
+			if (h.length !== 6) return true;
+			const r = parseInt(h.slice(0, 2), 16);
+			const g = parseInt(h.slice(2, 4), 16);
+			const b = parseInt(h.slice(4, 6), 16);
+			return (r * 299 + g * 587 + b * 114) / 1000 < 145;
+		}
 		function syncEventColorUI(hex) {
 			const clean = String(hex || '#2563eb').toLowerCase();
 			eventColorInput.value = clean;
-			if (colorPreviewBar) colorPreviewBar.style.background = clean;
+			const scheme = colorSchemeSel ? colorSchemeSel.value : 'auto';
+			const dark = scheme === 'dark' ? true : scheme === 'light' ? false : isDarkHex(clean);
+			if (colorPreviewBar) {
+				colorPreviewBar.style.background = clean;
+				colorPreviewBar.style.color = dark ? '#ffffff' : '#0f172a';
+			}
 			if (colorHexLabel) colorHexLabel.textContent = clean.toUpperCase();
 			document.querySelectorAll('[data-efp-swatch]').forEach((sw) => {
 				const selected = (sw.dataset.efpSwatch || '').toLowerCase() === clean;
 				sw.classList.toggle('is-selected', selected);
-				sw.style.borderColor = selected ? '#0f172a' : 'transparent';
+				sw.style.borderColor = selected ? '#0f172a' : 'rgba(15,23,42,0.12)';
 			});
 		}
 		eventColorInput.addEventListener('input', () => syncEventColorUI(eventColorInput.value));
+		if (colorSchemeSel) {
+			colorSchemeSel.addEventListener('change', () => syncEventColorUI(eventColorInput.value));
+		}
 		document.querySelectorAll('[data-efp-swatch]').forEach((sw) => {
 			sw.addEventListener('click', () => syncEventColorUI(sw.dataset.efpSwatch));
 		});
+		syncEventColorUI(eventColorInput.value);
 	}
 
 	// 5. WordPress Media Library Picker for Taxonomy & Event Logos

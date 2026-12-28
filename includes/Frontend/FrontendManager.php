@@ -156,7 +156,7 @@ final class FrontendManager {
 		$settings   = $this->plugin->options()->all();
 		$logo_size  = max( 36, min( 140, absint( $settings['org_sponsor_logo_size'] ?? 64 ) ) );
 		$typo_vars  = '';
-		foreach ( array( 'filters', 'list_title', 'list_meta', 'btn', 'popup_title', 'popup_body' ) as $gk ) {
+		foreach ( array( 'filters', 'list_title', 'list_meta', 'btn', 'popup_title', 'popup_heading', 'popup_body' ) as $gk ) {
 			$css_k = str_replace( '_', '-', $gk );
 			$col   = trim( (string) ( $settings[ 'typo_' . $gk . '_color' ] ?? '' ) );
 			$sz    = absint( $settings[ 'typo_' . $gk . '_size' ] ?? 0 );
@@ -572,8 +572,9 @@ final class FrontendManager {
 		$fin_badge = ! empty( $event['is_finished'] )
 			? '<span class="efp-pill-badge efp-pill-finished" style="margin-bottom:6px;display:inline-block;">' . esc_html( Translator::t( 'status_finished', 'FINALIZADO', $lang ) ) . '</span>'
 			: '';
+		$hdr_mode  = CardRenderer::resolve_is_dark( (string) $event['color'], (string) ( $event['color_scheme'] ?? 'auto' ) ) ? 'is-dark-bg' : 'is-light-bg';
 
-		$html = '<div class="efp-modal-header" style="--efp-event-color:' . esc_attr( (string) $event['color'] ) . ';">'
+		$html = '<div class="efp-modal-header ' . esc_attr( $hdr_mode ) . '" style="--efp-event-color:' . esc_attr( (string) $event['color'] ) . ';background:' . esc_attr( (string) $event['color'] ) . ';">'
 			. $fin_badge
 			. '<h2>' . esc_html( (string) $event['title'] ) . '</h2>'
 			. '<p>' . esc_html( $date_line ) . ( ! empty( $event['subtitle'] ) ? ' &middot; ' . esc_html( (string) $event['subtitle'] ) : '' ) . '</p>'
@@ -604,10 +605,11 @@ final class FrontendManager {
 			: ( (string) $opts->get( 'default_reg_btn_text', 'REGISTRARSE AQUÍ' ) ?: 'REGISTRARSE AQUÍ' );
 		$capacity   = (int) ( $event['reg_capacity'] ?? 0 );
 		$range_str  = (string) ( $event['instance']['formatted_range'] ?? '' );
+		$hdr_mode   = CardRenderer::resolve_is_dark( (string) $event['color'], (string) ( $event['color_scheme'] ?? 'auto' ) ) ? 'is-dark-bg' : 'is-light-bg';
 
 		ob_start();
 		?>
-		<div class="efp-modal-header" style="--efp-event-color:<?php echo esc_attr( (string) $event['color'] ); ?>;">
+		<div class="efp-modal-header <?php echo esc_attr( $hdr_mode ); ?>" style="--efp-event-color:<?php echo esc_attr( (string) $event['color'] ); ?>;background:<?php echo esc_attr( (string) $event['color'] ); ?>;">
 			<h2><?php echo esc_html( (string) $event['title'] ); ?></h2>
 			<p><?php echo esc_html( $range_str ); ?></p>
 		</div>

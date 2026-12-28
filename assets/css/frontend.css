@@ -1952,5 +1952,152 @@
 	color: #ffffff;
 }
 
+/* ==========================================================================
+   EventFlow Pro v1.6.0 — Compact Outer Slider Controls, Complete Light/Dark
+   Contrast for Event Colors, & Configurable Popup Section Headings
+   ========================================================================== */
+
+/* Compact Slider Prev/Next Buttons positioned cleanly OUTSIDE the slide cards */
+.efp-slider-wrap {
+	position: relative;
+	padding: 0 42px;
+	box-sizing: border-box;
+}
+
+.efp-slider-nav {
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	z-index: 4;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	min-width: 30px;
+	min-height: 30px;
+	padding: 0 !important;
+	margin: 0 !important;
+	border-radius: 50%;
+	border: 1px solid var(--efp-border);
+	background: #ffffff;
+	color: #0f172a;
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1;
+	cursor: pointer;
+	box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+	transition: all 0.15s ease;
+}
+
+.efp-slider-nav:hover {
+	background: var(--efp-primary);
+	border-color: var(--efp-primary);
+	color: #ffffff;
+}
+
+.efp-slider-prev {
+	left: 2px;
+}
+
+.efp-slider-next {
+	right: 2px;
+}
+
+/* Complete Light & Dark Mode Contrast for Event Cards (using exact DOM selectors) */
+.efp-event-item.is-dark-bg .efp-eventtop,
+.efp-event-item.is-dark-bg .efp-event-title,
+.efp-event-item.is-dark-bg .efp-date-day,
+.efp-event-item.is-dark-bg .efp-date-mon,
+.efp-event-item.is-dark-bg .efp-date-year,
+.efp-event-item.is-dark-bg .efp-top-meta,
+.efp-event-item.is-dark-bg .efp-top-meta span {
+	color: #ffffff;
+}
+
+.efp-event-item.is-dark-bg .efp-event-subtitle,
+.efp-event-item.is-dark-bg .efp-top-meta small {
+	color: rgba(255, 255, 255, 0.86);
+}
+
+.efp-event-item.is-dark-bg .efp-date-badge {
+	background: rgba(255, 255, 255, 0.16);
+	border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.efp-event-item.is-dark-bg .efp-eventtop-chevron {
+	background: rgba(255, 255, 255, 0.16);
+	color: #ffffff;
+}
+
+.efp-event-item.is-dark-bg .efp-duration-pill {
+	background: rgba(255, 255, 255, 0.2);
+	color: #ffffff;
+}
+
+.efp-event-item.is-light-bg {
+	color: #0f172a;
+	border-color: rgba(15, 23, 42, 0.14);
+}
+
+.efp-event-item.is-light-bg .efp-eventtop,
+.efp-event-item.is-light-bg .efp-event-title,
+.efp-event-item.is-light-bg .efp-date-day {
+	color: #0f172a;
+}
+
+.efp-event-item.is-light-bg .efp-event-subtitle,
+.efp-event-item.is-light-bg .efp-date-mon,
+.efp-event-item.is-light-bg .efp-date-year,
+.efp-event-item.is-light-bg .efp-top-meta,
+.efp-event-item.is-light-bg .efp-top-meta span,
+.efp-event-item.is-light-bg .efp-top-meta small {
+	color: #334155;
+}
+
+.efp-event-item.is-light-bg .efp-date-badge {
+	background: rgba(15, 23, 42, 0.06);
+	border: 1px solid rgba(15, 23, 42, 0.14);
+}
+
+.efp-event-item.is-light-bg .efp-eventtop-chevron {
+	background: rgba(15, 23, 42, 0.08);
+	color: #0f172a;
+}
+
+.efp-event-item.is-light-bg .efp-duration-pill {
+	background: rgba(15, 23, 42, 0.1);
+	color: #0f172a;
+}
+
+/* Modal Header Light / Dark Contrast */
+.efp-modal-header.is-dark-bg,
+.efp-modal-header.is-dark-bg h2,
+.efp-modal-header.is-dark-bg p {
+	color: var(--efp-typo-popup-title-color, #ffffff);
+}
+
+.efp-modal-header.is-light-bg,
+.efp-modal-header.is-light-bg h2 {
+	color: var(--efp-typo-popup-title-color, #0f172a);
+}
+
+.efp-modal-header.is-light-bg p {
+	color: #334155;
+}
+
+/* Configurable Popup / EventCard Section Headings (Detalle, Fecha y Hora, Ubicación, Organizado por, Guardar en tu calendario, etc.) */
+.efp-eventcard .efp-card-heading,
+.efp-modal-content .efp-card-heading,
+.efp-eventcard h4.efp-card-heading,
+.efp-modal-content h4.efp-card-heading,
+.efp-eventcard .efp-card-block > h4,
+.efp-modal-content .efp-card-block > h4 {
+	color: var(--efp-typo-popup-heading-color, var(--efp-text)) !important;
+	font-size: var(--efp-typo-popup-heading-size, 15px) !important;
+	font-weight: var(--efp-typo-popup-heading-weight, 700) !important;
+}
+
+
 
 

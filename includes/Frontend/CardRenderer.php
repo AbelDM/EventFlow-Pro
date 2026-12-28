@@ -189,6 +189,20 @@ final class CardRenderer {
 	}
 
 	/**
+	 * Resolve whether a background should use dark-mode (white text) or light-mode (dark text)
+	 * respecting an explicit per-event scheme ('dark', 'light') or auto-detecting via YIQ luminance.
+	 */
+	public static function resolve_is_dark( string $hex, string $scheme = 'auto' ): bool {
+		if ( 'dark' === $scheme ) {
+			return true;
+		}
+		if ( 'light' === $scheme ) {
+			return false;
+		}
+		return self::is_dark_color( $hex );
+	}
+
+	/**
 	 * Default EventTop + EventCard markup.
 	 */
 	public static function render_default_markup( array $event, array $designer, string $interaction, string $lang ): string {
@@ -209,27 +223,28 @@ final class CardRenderer {
 		// Apply each event's distinctive color to its list card background by default.
 		$use_ev_bg  = (bool) $opts->get( 'list_apply_event_color_bg', true );
 		$card_bg    = $use_ev_bg ? $color : (string) $opts->get( 'list_card_bg_color', '#ffffff' );
-		$is_dark_bg = self::is_dark_color( $card_bg );
+		$scheme     = $use_ev_bg ? (string) ( $event['color_scheme'] ?? 'auto' ) : 'auto';
+		$is_dark_bg = self::resolve_is_dark( $card_bg, $scheme );
 
 		$style_vars = '--efp-event-color: ' . esc_attr( $color ) . '; --efp-list-card-bg: ' . esc_attr( $card_bg ) . ';';
 		if ( ! empty( $event['eventtop_text_color'] ) ) {
 			$style_vars .= ' --efp-eventtop-text: ' . esc_attr( (string) $event['eventtop_text_color'] ) . ';';
 		} elseif ( $is_dark_bg ) {
 			$style_vars .= ' --efp-eventtop-text: #ffffff;';
+		} else {
+			$style_vars .= ' --efp-eventtop-text: #0f172a;';
 		}
 
 		$item_classes = array(
 			'efp-event-item',
 			'efp-status-' . (string) $event['status'],
+			$is_dark_bg ? 'is-dark-bg' : 'is-light-bg',
 		);
 		if ( ! empty( $event['featured'] ) ) {
 			$item_classes[] = 'is-featured';
 		}
 		if ( ! empty( $event['is_finished'] ) ) {
 			$item_classes[] = 'is-finished';
-		}
-		if ( $is_dark_bg ) {
-			$item_classes[] = 'is-dark-bg';
 		}
 
 		ob_start();
