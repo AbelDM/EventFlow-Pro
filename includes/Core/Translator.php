@@ -61,8 +61,6 @@ final class Translator {
 			'rsvp_waitlist_join'   => 'Unirse a la lista de espera',
 			'buy_tickets'          => 'Comprar entradas',
 			'sold_out'             => 'Agotado',
-			'save_wishlist'        => 'Guardar en favoritos',
-			'saved_wishlist'       => 'Guardado en favoritos',
 			'speakers_heading'     => 'Ponentes y Agenda',
 			'countdown_starts_in'  => 'Comienza en',
 			'month_jumper_label'   => 'Ir al mes',

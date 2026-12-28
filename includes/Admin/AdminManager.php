@@ -184,7 +184,12 @@ final class AdminManager {
 			EFP_VERSION
 		);
 
-		if ( $screen && PostTypes::TAX_LOCATION === $screen->taxonomy ) {
+		if (
+			$screen && (
+				PostTypes::TAX_LOCATION === $screen->taxonomy
+				|| ( PostTypes::CPT === $screen->post_type && in_array( $screen->base, array( 'post', 'post-new' ), true ) )
+			)
+		) {
 			wp_enqueue_style( 'efp-leaflet-admin', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', array(), '1.9.4' );
 			wp_enqueue_script( 'efp-leaflet-admin', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', array(), '1.9.4', true );
 		}
@@ -759,8 +764,12 @@ final class AdminManager {
 								<label for="list_card_bg_color"><?php esc_html_e( 'Color de fondo de tarjetas en vista de lista', 'eventflow-pro' ); ?></label>
 								<input type="color" id="list_card_bg_color" name="efp_settings[list_card_bg_color]" value="<?php echo esc_attr( (string) ( $settings['list_card_bg_color'] ?? '#ffffff' ) ); ?>" />
 							</div>
+							<div class="efp-field">
+								<label for="org_sponsor_logo_size"><?php esc_html_e( 'Tamaño de logos de Organizadores y Auspiciadores (px)', 'eventflow-pro' ); ?></label>
+								<input type="number" min="36" max="140" id="org_sponsor_logo_size" name="efp_settings[org_sponsor_logo_size]" value="<?php echo esc_attr( (string) ( $settings['org_sponsor_logo_size'] ?? 64 ) ); ?>" />
+							</div>
 							<div class="efp-field efp-field-checkbox">
-								<label><input type="checkbox" name="efp_settings[list_show_featured_image]" value="1" <?php checked( ! empty( $settings['list_show_featured_image'] ) ); ?> /> <?php esc_html_e( 'Mostrar imagen destacada del evento en la vista de lista', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[list_show_featured_image]" value="1" <?php checked( ! empty( $settings['list_show_featured_image'] ) ); ?> /> <?php esc_html_e( 'Mostrar miniatura de imagen destacada en la vista de lista', 'eventflow-pro' ); ?></label>
 								<label><input type="checkbox" name="efp_settings[list_bg_use_event_color]" value="1" <?php checked( ! empty( $settings['list_bg_use_event_color'] ) ); ?> /> <?php esc_html_e( 'Usar el color propio de cada evento como fondo de la tarjeta en lista (con contraste automático)', 'eventflow-pro' ); ?></label>
 							</div>
 						</div>
@@ -1078,6 +1087,7 @@ final class AdminManager {
 				$clean['hide_single_event_title']  = ! empty( $raw['hide_single_event_title'] );
 				$clean['enable_schema_jsonld']     = ! empty( $raw['enable_schema_jsonld'] );
 				$clean['list_card_bg_color']       = sanitize_hex_color( (string) ( $raw['list_card_bg_color'] ?? '#ffffff' ) ) ?: '#ffffff';
+				$clean['org_sponsor_logo_size']    = max( 36, min( 140, absint( $raw['org_sponsor_logo_size'] ?? 64 ) ) );
 				$clean['list_show_featured_image'] = ! empty( $raw['list_show_featured_image'] );
 				$clean['list_bg_use_event_color']  = ! empty( $raw['list_bg_use_event_color'] );
 				$clean['filter_show_search']       = ! empty( $raw['filter_show_search'] );

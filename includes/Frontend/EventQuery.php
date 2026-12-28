@@ -257,6 +257,42 @@ final class EventQuery {
 			);
 		}
 
+		// Event-level exact pinned location (Leaflet map picker inside Event editor).
+		$ev_loc_name = trim( (string) get_post_meta( $id, '_efp_location_name', true ) );
+		$ev_loc_addr = trim( (string) get_post_meta( $id, '_efp_location_address', true ) );
+		$ev_loc_tel  = trim( (string) get_post_meta( $id, '_efp_location_phone', true ) );
+		$ev_loc_lat  = trim( (string) get_post_meta( $id, '_efp_location_lat', true ) );
+		$ev_loc_lng  = trim( (string) get_post_meta( $id, '_efp_location_lng', true ) );
+
+		if ( '' !== $ev_loc_lat || '' !== $ev_loc_lng || '' !== $ev_loc_name || '' !== $ev_loc_addr ) {
+			if ( null === $location ) {
+				$location = array(
+					'id'      => 0,
+					'name'    => '' !== $ev_loc_name ? $ev_loc_name : ( '' !== $ev_loc_addr ? $ev_loc_addr : __( 'Ubicación del evento', 'eventflow-pro' ) ),
+					'slug'    => '',
+					'address' => $ev_loc_addr,
+					'phone'   => $ev_loc_tel,
+					'lat'     => $ev_loc_lat,
+					'lng'     => $ev_loc_lng,
+					'link'    => '',
+				);
+			} else {
+				if ( '' !== $ev_loc_name ) {
+					$location['name'] = $ev_loc_name;
+				}
+				if ( '' !== $ev_loc_addr ) {
+					$location['address'] = $ev_loc_addr;
+				}
+				if ( '' !== $ev_loc_tel ) {
+					$location['phone'] = $ev_loc_tel;
+				}
+				if ( '' !== $ev_loc_lat && '' !== $ev_loc_lng ) {
+					$location['lat'] = $ev_loc_lat;
+					$location['lng'] = $ev_loc_lng;
+				}
+			}
+		}
+
 		$organizers = array();
 		$org_terms  = get_the_terms( $id, PostTypes::TAX_ORGANIZER );
 		if ( is_array( $org_terms ) ) {

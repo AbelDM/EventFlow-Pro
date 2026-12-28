@@ -124,13 +124,6 @@ final class ModuleManager {
 				'class'        => '\\EventFlowPro\\Modules\\Ticketing\\DynamicPricingModule',
 				'dependencies' => array( 'module:tickets_wc' ),
 			),
-			'seat_map'          => array(
-				'name'         => __( 'Seat Map (Mapa de Asientos)', 'eventflow-pro' ),
-				'description'  => __( 'Editor visual y selector interactivo de asientos en el frontend con reserva temporal.', 'eventflow-pro' ),
-				'category'     => 'ticketing',
-				'class'        => '\\EventFlowPro\\Modules\\Ticketing\\SeatMapModule',
-				'dependencies' => array(),
-			),
 			'pdfer_qr'          => array(
 				'name'         => __( 'PDFer & QR Code Tickets', 'eventflow-pro' ),
 				'description'  => __( 'Generación de entradas PDF con código QR único y envío automático por correo.', 'eventflow-pro' ),
@@ -180,13 +173,6 @@ final class ModuleManager {
 				'description'  => __( 'Formulario frontend para envío de eventos por usuarios con moderación y permisos por rol.', 'eventflow-pro' ),
 				'category'     => 'community',
 				'class'        => '\\EventFlowPro\\Modules\\Community\\ActionUserModule',
-				'dependencies' => array(),
-			),
-			'wishlist'          => array(
-				'name'         => __( 'Event Wishlist (Favoritos)', 'eventflow-pro' ),
-				'description'  => __( 'Permite a los usuarios guardar sus eventos favoritos y consultarlos desde su perfil.', 'eventflow-pro' ),
-				'category'     => 'community',
-				'class'        => '\\EventFlowPro\\Modules\\Community\\WishlistModule',
 				'dependencies' => array(),
 			),
 			'polls'             => array(

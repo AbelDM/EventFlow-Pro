@@ -147,13 +147,15 @@ final class FrontendManager {
 			true
 		);
 
-		$settings = $this->plugin->options()->all();
+		$settings   = $this->plugin->options()->all();
+		$logo_size  = max( 36, min( 140, absint( $settings['org_sponsor_logo_size'] ?? 64 ) ) );
 		$inline_css = sprintf(
-			':root{--efp-primary:%1$s;--efp-secondary:%2$s;--efp-grad-start:%3$s;--efp-grad-end:%4$s;}%5$s',
+			':root{--efp-primary:%1$s;--efp-secondary:%2$s;--efp-grad-start:%3$s;--efp-grad-end:%4$s;--efp-brand-logo-size:%5$dpx;}%6$s',
 			esc_attr( (string) $settings['primary_color'] ),
 			esc_attr( (string) $settings['secondary_color'] ),
 			esc_attr( (string) $settings['accent_gradient_start'] ),
 			esc_attr( (string) $settings['accent_gradient_end'] ),
+			$logo_size,
 			(string) $settings['custom_css']
 		);
 		wp_add_inline_style( 'efp-frontend', $inline_css );
@@ -264,8 +266,8 @@ final class FrontendManager {
 		$is_now        = 'yes' === $atts['happening_now'];
 		$is_past       = 'yes' === $atts['past_only'];
 
-		// For calendar grid views (fullcal, daily, weekly, yearly), scope by month/year unless happening_now or past_only.
-		$month_scoped_views = array( 'fullcal', 'daily', 'weekly' );
+		// Scope list, tile, and calendar grid views strictly to the active month/year unless happening_now or past_only.
+		$month_scoped_views = array( 'list', 'tile', 'fullcal', 'daily', 'weekly' );
 		$query_month        = ( ! $is_now && ! $is_past && in_array( $view, $month_scoped_views, true ) ) ? $current_month : (int) $atts['month'];
 		$query_year         = ( ! $is_now && ! $is_past && in_array( $view, array_merge( $month_scoped_views, array( 'yearly' ) ), true ) ) ? $current_year : (int) $atts['year'];
 

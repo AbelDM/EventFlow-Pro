@@ -37,7 +37,7 @@ final class MetaBoxes {
 	}
 
 	/**
-	 * Register main EventFlow Pro configuration metabox.
+	 * Register main EventFlow Pro configuration metabox and EventON-style Color side metabox.
 	 */
 	public function add_meta_boxes(): void {
 		add_meta_box(
@@ -48,6 +48,49 @@ final class MetaBoxes {
 			'normal',
 			'high'
 		);
+
+		add_meta_box(
+			'efp_event_color_box',
+			__( 'Color del Evento (EventFlow Pro)', 'eventflow-pro' ),
+			array( $this, 'render_color_metabox' ),
+			PostTypes::CPT,
+			'side',
+			'high'
+		);
+	}
+
+	/**
+	 * Render EventON-style Event Color side metabox with curated swatches and picker.
+	 */
+	public function render_color_metabox( \WP_Post $post ): void {
+		$event_color = (string) get_post_meta( $post->ID, '_efp_color', true ) ?: '#2563eb';
+		$swatches    = array(
+			'#2563eb', '#1d4ed8', '#0284c7', '#0891b2',
+			'#059669', '#16a34a', '#65a30d', '#ca8a04',
+			'#ea580c', '#dc2626', '#e11d48', '#db2777',
+			'#9333ea', '#7c3aed', '#334155', '#0f172a',
+		);
+		?>
+		<div class="efp-color-box-wrap">
+			<div class="efp-color-preview-bar" id="efp-color-preview-bar" style="background:<?php echo esc_attr( $event_color ); ?>;color:#fff;padding:10px 12px;border-radius:8px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;font-weight:700;">
+				<span><?php esc_html_e( 'Color distintivo', 'eventflow-pro' ); ?></span>
+				<code id="efp-color-hex-label" style="background:rgba(0,0,0,0.22);color:#fff;padding:2px 6px;border-radius:4px;"><?php echo esc_html( strtoupper( $event_color ) ); ?></code>
+			</div>
+			<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+				<input type="color" id="efp_color" name="efp_color" value="<?php echo esc_attr( $event_color ); ?>" style="width:48px;height:36px;padding:2px;cursor:pointer;" />
+				<span class="description"><?php esc_html_e( 'Elige un color personalizado o selecciona una paleta:', 'eventflow-pro' ); ?></span>
+			</div>
+			<div class="efp-color-swatches" style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px;">
+				<?php foreach ( $swatches as $hex ) : ?>
+					<button type="button"
+						class="efp-color-swatch <?php echo strtolower( $event_color ) === $hex ? 'is-selected' : ''; ?>"
+						data-efp-swatch="<?php echo esc_attr( $hex ); ?>"
+						title="<?php echo esc_attr( strtoupper( $hex ) ); ?>"
+						style="width:100%;aspect-ratio:1/1;border-radius:6px;border:2px solid <?php echo strtolower( $event_color ) === $hex ? '#0f172a' : 'transparent'; ?>;background:<?php echo esc_attr( $hex ); ?>;cursor:pointer;padding:0;"></button>
+				<?php endforeach; ?>
+			</div>
+		</div>
+		<?php
 	}
 
 	/**
@@ -67,8 +110,13 @@ final class MetaBoxes {
 		$repeat_until  = (string) get_post_meta( $post->ID, '_efp_repeat_until', true );
 		$custom_dates  = (string) get_post_meta( $post->ID, '_efp_repeat_custom_dates', true );
 
+		$loc_name      = (string) get_post_meta( $post->ID, '_efp_location_name', true );
+		$loc_address   = (string) get_post_meta( $post->ID, '_efp_location_address', true );
+		$loc_phone     = (string) get_post_meta( $post->ID, '_efp_location_phone', true );
+		$loc_lat       = (string) get_post_meta( $post->ID, '_efp_location_lat', true );
+		$loc_lng       = (string) get_post_meta( $post->ID, '_efp_location_lng', true );
+
 		$subtitle      = (string) get_post_meta( $post->ID, '_efp_subtitle', true );
-		$event_color   = (string) get_post_meta( $post->ID, '_efp_color', true ) ?: '#2563eb';
 		$top_text_col  = (string) get_post_meta( $post->ID, '_efp_eventtop_text_color', true );
 		$custom_thumb  = (string) get_post_meta( $post->ID, '_efp_custom_thumb_url', true );
 		$hide_s_title  = (bool) get_post_meta( $post->ID, '_efp_hide_single_title', true );
@@ -129,6 +177,7 @@ final class MetaBoxes {
 		<div class="efp-metabox-wrap" data-efp-tabs>
 			<ul class="efp-metabox-nav" role="tablist">
 				<li><button type="button" class="efp-tab-btn is-active" data-tab="datetime"><?php esc_html_e( 'Fecha y Recurrencia', 'eventflow-pro' ); ?></button></li>
+				<li><button type="button" class="efp-tab-btn" data-tab="location"><?php esc_html_e( 'Ubicación (Mapa)', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="general"><?php esc_html_e( 'Estado y Estilo', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="org_sponsors"><?php esc_html_e( 'Organizadores y Sponsors', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="virtual"><?php esc_html_e( 'Evento Virtual', 'eventflow-pro' ); ?></button></li>
@@ -208,11 +257,53 @@ final class MetaBoxes {
 							<strong><?php esc_html_e( 'Próximas instancias generadas:', 'eventflow-pro' ); ?></strong>
 							<ul>
 								<?php foreach ( $instances as $inst ) : ?>
-									<li>#<?php echo esc_html( (string) ( $inst['repeat_interval'] + 1 ) ); ?> — <?php echo esc_html( $inst['start_date'] . ' ' . $inst['start_time'] . ' (' . $inst['timezone'] . ')' ); ?></li>
+									<li>#<?php echo esc_html( (string) ( $inst['repeat_interval'] + 1 ) ); ?> — <?php echo esc_html( ( $inst['start_date_dmy'] ?? $inst['start_date'] ) . ' ' . $inst['start_time'] . ' (' . $inst['timezone'] . ')' ); ?></li>
 								<?php endforeach; ?>
 							</ul>
 						</div>
 					<?php endif; ?>
+				</div>
+
+				<!-- TAB 1B: Ubicación Exacta con Mapa Interactivo Leaflet (OpenStreetMap) -->
+				<div class="efp-tab-panel" data-panel="location">
+					<p class="description" style="margin-bottom:12px;">
+						<?php esc_html_e( 'Busca una dirección o haz clic / arrastra el puntero en el mapa OpenStreetMap (Leaflet) para fijar la ubicación exacta (latitud y longitud) de este evento.', 'eventflow-pro' ); ?>
+					</p>
+					<div class="efp-field-grid">
+						<div class="efp-field">
+							<label for="efp_location_name"><?php esc_html_e( 'Nombre del lugar / Sede', 'eventflow-pro' ); ?></label>
+							<input type="text" id="efp_location_name" name="efp_location_name" value="<?php echo esc_attr( $loc_name ); ?>" placeholder="Ej. Centro de Convenciones de Lima" />
+						</div>
+						<div class="efp-field">
+							<label for="efp_location_address"><?php esc_html_e( 'Dirección exacta', 'eventflow-pro' ); ?></label>
+							<input type="text" id="efp_location_address" name="efp_location_address" value="<?php echo esc_attr( $loc_address ); ?>" placeholder="Ej. Av. Arqueología 160, San Borja, Lima, Perú" />
+						</div>
+						<div class="efp-field">
+							<label for="efp_location_phone"><?php esc_html_e( 'Teléfono de contacto del lugar (opcional)', 'eventflow-pro' ); ?></label>
+							<input type="text" id="efp_location_phone" name="efp_location_phone" value="<?php echo esc_attr( $loc_phone ); ?>" placeholder="+51 1 555-0199" />
+						</div>
+					</div>
+
+					<div style="display:flex;gap:8px;margin:14px 0 8px;">
+						<input type="text" id="efp-event-map-search" class="regular-text" style="flex:1;" placeholder="<?php esc_attr_e( 'Buscar dirección en OpenStreetMap (ej. Plaza Mayor, Lima, Perú)...', 'eventflow-pro' ); ?>" />
+						<button type="button" class="button button-secondary" id="efp-event-map-search-btn"><?php esc_html_e( 'Buscar en mapa', 'eventflow-pro' ); ?></button>
+					</div>
+
+					<div id="efp-event-map-picker"
+						data-lat="<?php echo esc_attr( '' !== $loc_lat ? $loc_lat : '-12.046374' ); ?>"
+						data-lng="<?php echo esc_attr( '' !== $loc_lng ? $loc_lng : '-77.042793' ); ?>"
+						style="height:310px;width:100%;border-radius:10px;border:1px solid #cbd5e1;margin-bottom:12px;"></div>
+
+					<div class="efp-field-grid">
+						<div class="efp-field">
+							<label for="efp_event_lat"><?php esc_html_e( 'Latitud (exacta)', 'eventflow-pro' ); ?></label>
+							<input type="text" id="efp_event_lat" name="efp_location_lat" value="<?php echo esc_attr( $loc_lat ); ?>" placeholder="-12.046374" />
+						</div>
+						<div class="efp-field">
+							<label for="efp_event_lng"><?php esc_html_e( 'Longitud (exacta)', 'eventflow-pro' ); ?></label>
+							<input type="text" id="efp_event_lng" name="efp_location_lng" value="<?php echo esc_attr( $loc_lng ); ?>" placeholder="-77.042793" />
+						</div>
+					</div>
 				</div>
 
 				<!-- TAB 2: Estado, Destacado, Color e Interacción -->
@@ -233,10 +324,6 @@ final class MetaBoxes {
 						<div class="efp-field">
 							<label for="efp_status_reason"><?php esc_html_e( 'Nota / Motivo del estado', 'eventflow-pro' ); ?></label>
 							<input type="text" id="efp_status_reason" name="efp_status_reason" value="<?php echo esc_attr( $status_reason ); ?>" placeholder="Opcional (ej. Reprogramado por clima)" />
-						</div>
-						<div class="efp-field">
-							<label for="efp_color"><?php esc_html_e( 'Color del evento', 'eventflow-pro' ); ?></label>
-							<input type="color" id="efp_color" name="efp_color" value="<?php echo esc_attr( $event_color ); ?>" />
 						</div>
 						<div class="efp-field">
 							<label for="efp_eventtop_text_color"><?php esc_html_e( 'Color de texto EventTop (opcional)', 'eventflow-pro' ); ?></label>
@@ -277,20 +364,24 @@ final class MetaBoxes {
 					</div>
 				</div>
 
-				<!-- TAB 2B: Organizadores y Sponsors (Logos visuales) -->
+				<!-- TAB 2B: Organizadores y Sponsors (Logos visuales ilimitados) -->
 				<div class="efp-tab-panel" data-panel="org_sponsors">
 					<h4><?php esc_html_e( 'Logos de Organizadores del Evento', 'eventflow-pro' ); ?></h4>
-					<p class="description"><?php esc_html_e( 'Sube el logo de cada organizador desde Medios para mostrarlos como logos visuales en la ficha del evento (se combinan con los términos de Organizadores).', 'eventflow-pro' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Añade tantos organizadores como necesites subiendo su logo desde Medios. Puedes configurar el tamaño de los logos en EventFlow Pro > Ajustes > General y Apariencia.', 'eventflow-pro' ); ?></p>
 					<div id="efp-org-logos-repeater" class="efp-repeater" style="margin-top:10px;">
 						<?php
 						if ( empty( $org_logos ) ) {
 							$org_logos = array( array( 'name' => '', 'logo' => '', 'url' => '' ) );
 						}
 						foreach ( $org_logos as $idx => $ol ) :
+							$ol_logo = (string) ( $ol['logo'] ?? '' );
 							?>
-							<div class="efp-repeater-row efp-logo-row" style="grid-template-columns:1fr 1.3fr auto 1fr auto;align-items:center;">
+							<div class="efp-repeater-row efp-logo-row" style="grid-template-columns:1fr 1.2fr auto auto 1fr auto;align-items:center;">
 								<input type="text" name="efp_org_logos[<?php echo esc_attr( (string) $idx ); ?>][name]" value="<?php echo esc_attr( (string) ( $ol['name'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Nombre del organizador', 'eventflow-pro' ); ?>" />
-								<input type="url" name="efp_org_logos[<?php echo esc_attr( (string) $idx ); ?>][logo]" value="<?php echo esc_attr( (string) ( $ol['logo'] ?? '' ) ); ?>" class="efp-logo-url-input" placeholder="<?php esc_attr_e( 'URL del logo...', 'eventflow-pro' ); ?>" />
+								<input type="url" name="efp_org_logos[<?php echo esc_attr( (string) $idx ); ?>][logo]" value="<?php echo esc_attr( $ol_logo ); ?>" class="efp-logo-url-input" placeholder="<?php esc_attr_e( 'URL del logo...', 'eventflow-pro' ); ?>" />
+								<?php if ( '' !== $ol_logo ) : ?>
+									<img src="<?php echo esc_url( $ol_logo ); ?>" alt="" class="efp-logo-mini-preview" style="height:34px;width:58px;object-fit:contain;border:1px solid #d1d5db;border-radius:4px;background:#fff;padding:2px;" />
+								<?php endif; ?>
 								<button type="button" class="button efp-row-media-btn"><?php esc_html_e( 'Subir logo', 'eventflow-pro' ); ?></button>
 								<input type="url" name="efp_org_logos[<?php echo esc_attr( (string) $idx ); ?>][url]" value="<?php echo esc_attr( (string) ( $ol['url'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Sitio web (opcional)', 'eventflow-pro' ); ?>" />
 								<button type="button" class="button efp-remove-row">&times;</button>
@@ -300,25 +391,29 @@ final class MetaBoxes {
 					<button type="button" class="button button-secondary" id="efp-add-org-logo"><?php esc_html_e( '+ Añadir organizador con logo', 'eventflow-pro' ); ?></button>
 
 					<hr class="efp-divider" />
-					<h4><?php esc_html_e( 'Logos de Sponsors / Auspiciadores del Evento', 'eventflow-pro' ); ?></h4>
-					<p class="description"><?php esc_html_e( 'Sube el logo de cada sponsor desde Medios para mostrarlos como logos visuales en los detalles del evento.', 'eventflow-pro' ); ?></p>
+					<h4><?php esc_html_e( 'Logos de Auspiciadores / Sponsors del Evento', 'eventflow-pro' ); ?></h4>
+					<p class="description"><?php esc_html_e( 'Añade tantos auspiciadores/sponsors como necesites subiendo su logo desde Medios.', 'eventflow-pro' ); ?></p>
 					<div id="efp-sponsor-logos-repeater" class="efp-repeater" style="margin-top:10px;">
 						<?php
 						if ( empty( $sponsor_logos ) ) {
 							$sponsor_logos = array( array( 'name' => '', 'logo' => '', 'url' => '' ) );
 						}
 						foreach ( $sponsor_logos as $idx => $sl ) :
+							$sl_logo = (string) ( $sl['logo'] ?? '' );
 							?>
-							<div class="efp-repeater-row efp-logo-row" style="grid-template-columns:1fr 1.3fr auto 1fr auto;align-items:center;">
-								<input type="text" name="efp_sponsor_logos[<?php echo esc_attr( (string) $idx ); ?>][name]" value="<?php echo esc_attr( (string) ( $sl['name'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Nombre del sponsor', 'eventflow-pro' ); ?>" />
-								<input type="url" name="efp_sponsor_logos[<?php echo esc_attr( (string) $idx ); ?>][logo]" value="<?php echo esc_attr( (string) ( $sl['logo'] ?? '' ) ); ?>" class="efp-logo-url-input" placeholder="<?php esc_attr_e( 'URL del logo...', 'eventflow-pro' ); ?>" />
+							<div class="efp-repeater-row efp-logo-row" style="grid-template-columns:1fr 1.2fr auto auto 1fr auto;align-items:center;">
+								<input type="text" name="efp_sponsor_logos[<?php echo esc_attr( (string) $idx ); ?>][name]" value="<?php echo esc_attr( (string) ( $sl['name'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Nombre del auspiciador / sponsor', 'eventflow-pro' ); ?>" />
+								<input type="url" name="efp_sponsor_logos[<?php echo esc_attr( (string) $idx ); ?>][logo]" value="<?php echo esc_attr( $sl_logo ); ?>" class="efp-logo-url-input" placeholder="<?php esc_attr_e( 'URL del logo...', 'eventflow-pro' ); ?>" />
+								<?php if ( '' !== $sl_logo ) : ?>
+									<img src="<?php echo esc_url( $sl_logo ); ?>" alt="" class="efp-logo-mini-preview" style="height:34px;width:58px;object-fit:contain;border:1px solid #d1d5db;border-radius:4px;background:#fff;padding:2px;" />
+								<?php endif; ?>
 								<button type="button" class="button efp-row-media-btn"><?php esc_html_e( 'Subir logo', 'eventflow-pro' ); ?></button>
 								<input type="url" name="efp_sponsor_logos[<?php echo esc_attr( (string) $idx ); ?>][url]" value="<?php echo esc_attr( (string) ( $sl['url'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Sitio web (opcional)', 'eventflow-pro' ); ?>" />
 								<button type="button" class="button efp-remove-row">&times;</button>
 							</div>
 						<?php endforeach; ?>
 					</div>
-					<button type="button" class="button button-secondary" id="efp-add-sponsor-logo"><?php esc_html_e( '+ Añadir sponsor con logo', 'eventflow-pro' ); ?></button>
+					<button type="button" class="button button-secondary" id="efp-add-sponsor-logo"><?php esc_html_e( '+ Añadir auspiciador / sponsor', 'eventflow-pro' ); ?></button>
 				</div>
 
 				<!-- TAB 3: Evento Virtual (Zoom / Jitsi / Híbrido) -->
@@ -488,6 +583,11 @@ final class MetaBoxes {
 		update_post_meta( $post_id, '_efp_end_ts', $end_ts );
 
 		$text_fields = array(
+			'efp_location_name'       => '_efp_location_name',
+			'efp_location_address'    => '_efp_location_address',
+			'efp_location_phone'      => '_efp_location_phone',
+			'efp_location_lat'        => '_efp_location_lat',
+			'efp_location_lng'        => '_efp_location_lng',
 			'efp_checkin_time'        => '_efp_checkin_time',
 			'efp_duration_mode'       => '_efp_duration_mode',
 			'efp_repeat_type'         => '_efp_repeat_type',

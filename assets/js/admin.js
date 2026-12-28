@@ -353,14 +353,18 @@
 		});
 	}
 
-	// 4. Location Taxonomy Interactive Map Picker (Leaflet / OpenStreetMap + Nominatim)
-	const pickerEl = document.getElementById('efp-loc-map-picker');
-	if (pickerEl && typeof window.L !== 'undefined') {
-		const latInput = document.getElementById('efp_loc_lat');
-		const lngInput = document.getElementById('efp_loc_lng');
-		const addrInput = document.getElementById('efp_loc_address');
-		const searchInput = document.getElementById('efp-loc-map-search');
-		const searchBtn = document.getElementById('efp-loc-map-search-btn');
+	// 4. Reusable Interactive Leaflet Map Picker (Taxonomy & Event Editor)
+	const activeAdminMaps = [];
+
+	function initLeafletPicker(opts) {
+		const pickerEl = document.getElementById(opts.mapId);
+		if (!pickerEl || typeof window.L === 'undefined') return;
+
+		const latInput = document.getElementById(opts.latId);
+		const lngInput = document.getElementById(opts.lngId);
+		const addrInput = opts.addrId ? document.getElementById(opts.addrId) : null;
+		const searchInput = opts.searchId ? document.getElementById(opts.searchId) : null;
+		const searchBtn = opts.searchBtnId ? document.getElementById(opts.searchBtnId) : null;
 		const initLat = parseFloat(pickerEl.dataset.lat || '-12.046374');
 		const initLng = parseFloat(pickerEl.dataset.lng || '-77.042793');
 
@@ -368,6 +372,7 @@
 		window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 			attribution: '&copy; OpenStreetMap contributors',
 		}).addTo(map);
+		activeAdminMaps.push(map);
 
 		const marker = window.L.marker([initLat, initLng], { draggable: true }).addTo(map);
 
@@ -442,6 +447,55 @@
 		setTimeout(() => map.invalidateSize(), 250);
 	}
 
+	initLeafletPicker({
+		mapId: 'efp-loc-map-picker',
+		latId: 'efp_loc_lat',
+		lngId: 'efp_loc_lng',
+		addrId: 'efp_loc_address',
+		searchId: 'efp-loc-map-search',
+		searchBtnId: 'efp-loc-map-search-btn',
+	});
+
+	initLeafletPicker({
+		mapId: 'efp-event-map-picker',
+		latId: 'efp_event_lat',
+		lngId: 'efp_event_lng',
+		addrId: 'efp_location_address',
+		searchId: 'efp-event-map-search',
+		searchBtnId: 'efp-event-map-search-btn',
+	});
+
+	// Refresh Leaflet tiles whenever switching metabox tabs (e.g. opening Ubicación (Mapa))
+	document.querySelectorAll('.efp-tab-btn').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			setTimeout(() => {
+				activeAdminMaps.forEach((m) => m.invalidateSize());
+			}, 120);
+		});
+	});
+
+	// 4B. EventON-style Event Color Side MetaBox Swatches
+	const eventColorInput = document.getElementById('efp_color');
+	const colorPreviewBar = document.getElementById('efp-color-preview-bar');
+	const colorHexLabel = document.getElementById('efp-color-hex-label');
+	if (eventColorInput) {
+		function syncEventColorUI(hex) {
+			const clean = String(hex || '#2563eb').toLowerCase();
+			eventColorInput.value = clean;
+			if (colorPreviewBar) colorPreviewBar.style.background = clean;
+			if (colorHexLabel) colorHexLabel.textContent = clean.toUpperCase();
+			document.querySelectorAll('[data-efp-swatch]').forEach((sw) => {
+				const selected = (sw.dataset.efpSwatch || '').toLowerCase() === clean;
+				sw.classList.toggle('is-selected', selected);
+				sw.style.borderColor = selected ? '#0f172a' : 'transparent';
+			});
+		}
+		eventColorInput.addEventListener('input', () => syncEventColorUI(eventColorInput.value));
+		document.querySelectorAll('[data-efp-swatch]').forEach((sw) => {
+			sw.addEventListener('click', () => syncEventColorUI(sw.dataset.efpSwatch));
+		});
+	}
+
 	// 5. WordPress Media Library Picker for Taxonomy & Event Logos
 	function openMediaFrame(onSelect) {
 		if (!window.wp || !window.wp.media) {
@@ -475,7 +529,7 @@
 				if (inp) inp.value = url;
 				const preview = previewSel ? document.querySelector(previewSel) : null;
 				if (preview) {
-					preview.innerHTML = '<img src="' + url.replace(/"/g, '&quot;') + '" alt="" style="max-height:56px;max-width:140px;object-fit:contain;border:1px solid #d1d5db;border-radius:6px;padding:4px;background:#fff;" />';
+					preview.innerHTML = '<img src="' + url.replace(/"/g, '&quot;') + '" alt="" style="max-height:64px;max-width:160px;object-fit:contain;border:1px solid #d1d5db;border-radius:6px;padding:4px;background:#fff;" />';
 				}
 			});
 			return;
@@ -484,7 +538,7 @@
 		const rowBtn = e.target.closest('.efp-row-media-btn');
 		if (rowBtn) {
 			e.preventDefault();
-			const row = rowBtn.closest('.efp-logo-repeater-row');
+			const row = rowBtn.closest('.efp-logo-row, .efp-repeater-row');
 			if (!row) return;
 			openMediaFrame((url) => {
 				const inp = row.querySelector('.efp-logo-url-input');
@@ -493,7 +547,7 @@
 				if (!thumb) {
 					thumb = document.createElement('img');
 					thumb.className = 'efp-logo-mini-preview';
-					thumb.style.cssText = 'height:32px;width:54px;object-fit:contain;border:1px solid #d1d5db;border-radius:4px;background:#fff;padding:2px;';
+					thumb.style.cssText = 'height:34px;width:58px;object-fit:contain;border:1px solid #d1d5db;border-radius:4px;background:#fff;padding:2px;';
 					row.insertBefore(thumb, rowBtn);
 				}
 				thumb.src = url;
@@ -501,17 +555,19 @@
 		}
 	});
 
-	// 6. Organizers & Sponsors Logo Repeaters in Event MetaBox
+	// 6. Unlimited Organizers & Sponsors Logo Repeaters in Event MetaBox
 	function setupLogoRepeater(addBtnId, containerId, fieldName, namePlaceholder) {
 		const addBtn = document.getElementById(addBtnId);
 		const container = document.getElementById(containerId);
 		if (!addBtn || !container) return;
 
+		let nextIdx = container.querySelectorAll('.efp-logo-row').length + 1;
+
 		addBtn.addEventListener('click', () => {
-			const idx = container.querySelectorAll('.efp-logo-repeater-row').length;
+			const idx = nextIdx++;
 			const row = document.createElement('div');
-			row.className = 'efp-repeater-row efp-logo-repeater-row';
-			row.style.gridTemplateColumns = '1fr 1.3fr auto 1fr auto';
+			row.className = 'efp-repeater-row efp-logo-row';
+			row.style.cssText = 'grid-template-columns:1fr 1.2fr auto auto 1fr auto;align-items:center;';
 			row.innerHTML =
 				'<input type="text" name="' + fieldName + '[' + idx + '][name]" placeholder="' + namePlaceholder + '" />' +
 				'<input type="url" class="efp-logo-url-input" name="' + fieldName + '[' + idx + '][logo]" placeholder="URL del logo..." />' +
@@ -523,14 +579,14 @@
 
 		container.addEventListener('click', (e) => {
 			if (e.target.classList.contains('efp-remove-row')) {
-				const row = e.target.closest('.efp-logo-repeater-row');
-				if (row && container.querySelectorAll('.efp-logo-repeater-row').length > 1) {
+				const row = e.target.closest('.efp-logo-row');
+				if (row && container.querySelectorAll('.efp-logo-row').length > 1) {
 					row.remove();
 				}
 			}
 		});
 	}
 
-	setupLogoRepeater('efp-add-org-logo', 'efp-org-logos-repeater', 'efp_event_organizers_logos', 'Nombre del organizador');
-	setupLogoRepeater('efp-add-sponsor-logo', 'efp-sponsor-logos-repeater', 'efp_event_sponsors_logos', 'Nombre del sponsor');
+	setupLogoRepeater('efp-add-org-logo', 'efp-org-logos-repeater', 'efp_org_logos', 'Nombre del organizador');
+	setupLogoRepeater('efp-add-sponsor-logo', 'efp-sponsor-logos-repeater', 'efp_sponsor_logos', 'Nombre del auspiciador / sponsor');
 })();

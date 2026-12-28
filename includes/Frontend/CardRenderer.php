@@ -68,7 +68,7 @@ final class CardRenderer {
 	}
 
 	/**
-	 * Retrieve saved EventTop/EventCard designer layout merged with defaults.
+	 * Retrieve saved EventTop/EventCard designer layout merged with any newly added default blocks.
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
 	 */
@@ -76,9 +76,32 @@ final class CardRenderer {
 		$stored   = get_option( Options::DESIGNER_OPTION, array() );
 		$defaults = Options::default_designer();
 
+		$merge_zone = static function ( array $saved_blocks, array $default_blocks ): array {
+			if ( empty( $saved_blocks ) ) {
+				return $default_blocks;
+			}
+			$existing_ids = array();
+			foreach ( $saved_blocks as $b ) {
+				if ( ! empty( $b['id'] ) ) {
+					$existing_ids[ (string) $b['id'] ] = true;
+				}
+			}
+			foreach ( $default_blocks as $def ) {
+				$id = (string) ( $def['id'] ?? '' );
+				if ( '' !== $id && ! isset( $existing_ids[ $id ] ) ) {
+					if ( 'event_thumb' === $id ) {
+						array_splice( $saved_blocks, 1, 0, array( $def ) );
+					} else {
+						$saved_blocks[] = $def;
+					}
+				}
+			}
+			return $saved_blocks;
+		};
+
 		return array(
-			'eventtop'  => ! empty( $stored['eventtop'] ) && is_array( $stored['eventtop'] ) ? $stored['eventtop'] : $defaults['eventtop'],
-			'eventcard' => ! empty( $stored['eventcard'] ) && is_array( $stored['eventcard'] ) ? $stored['eventcard'] : $defaults['eventcard'],
+			'eventtop'  => $merge_zone( ! empty( $stored['eventtop'] ) && is_array( $stored['eventtop'] ) ? $stored['eventtop'] : array(), $defaults['eventtop'] ),
+			'eventcard' => $merge_zone( ! empty( $stored['eventcard'] ) && is_array( $stored['eventcard'] ) ? $stored['eventcard'] : array(), $defaults['eventcard'] ),
 		);
 	}
 
@@ -317,7 +340,10 @@ final class CardRenderer {
 
 			case 'description':
 				if ( ! empty( $event['content'] ) ) {
-					echo '<div class="efp-card-block efp-card-desc">' . wp_kses_post( (string) $event['content'] ) . '</div>';
+					echo '<div class="efp-card-block efp-card-desc">';
+					echo '<h4 class="efp-card-heading">' . self::svg_icon( 'details' ) . ' ' . esc_html__( 'Detalle del evento', 'eventflow-pro' ) . '</h4>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					echo '<div class="efp-card-desc-body">' . wp_kses_post( (string) $event['content'] ) . '</div>';
+					echo '</div>';
 				}
 				break;
 
@@ -328,7 +354,8 @@ final class CardRenderer {
 				$end_dmy    = (string) ( $inst['end_date_dmy'] ?? $inst['end_date'] );
 				?>
 				<div class="efp-card-block efp-card-datetime">
-					<div>
+					<h4 class="efp-card-heading"><?php echo self::svg_icon( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php esc_html_e( 'Fecha y Hora', 'eventflow-pro' ); ?></h4>
+					<div class="efp-datetime-row">
 						<?php if ( ! empty( $event['is_finished'] ) ) : ?>
 							<span class="efp-pill-badge efp-pill-finished" style="margin-right:6px;"><?php echo esc_html( Translator::t( 'status_finished', 'FINALIZADO', $lang ) ); ?></span>
 						<?php endif; ?>
@@ -353,7 +380,7 @@ final class CardRenderer {
 							data-end-iso="<?php echo esc_attr( (string) $inst['end_iso'] ); ?>"
 							data-auto-local="<?php echo $auto_local ? '1' : '0'; ?>"
 							data-label="<?php echo esc_attr( Translator::t( 'your_local_time', 'Tu hora local:', $lang ) ); ?>">
-							&#127757; <?php echo esc_html( Translator::t( 'view_local_time', 'Ver en mi hora local', $lang ) ); ?>
+							<?php echo self::svg_icon( 'globe' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html( Translator::t( 'view_local_time', 'Ver en mi hora local', $lang ) ); ?>
 						</button>
 						<div class="efp-local-tz-output" hidden></div>
 					<?php endif; ?>
@@ -365,7 +392,7 @@ final class CardRenderer {
 				if ( in_array( $event['attendance_mode'], array( 'online', 'hybrid' ), true ) && ! empty( $event['virtual_url'] ) ) {
 					$can_view = self::can_view_virtual_access( $event );
 					echo '<div class="efp-card-block efp-card-virtual">';
-					echo '<h4>&#127909; ' . esc_html( 'hybrid' === $event['attendance_mode'] ? Translator::t( 'hybrid_event', 'Evento Híbrido', $lang ) : Translator::t( 'virtual_event', 'Evento Virtual', $lang ) ) . ' (' . esc_html( strtoupper( (string) $event['virtual_platform'] ) ) . ')</h4>';
+					echo '<h4 class="efp-card-heading">' . self::svg_icon( 'video' ) . ' ' . esc_html( 'hybrid' === $event['attendance_mode'] ? Translator::t( 'hybrid_event', 'Evento Híbrido', $lang ) : Translator::t( 'virtual_event', 'Evento Virtual', $lang ) ) . ' (' . esc_html( strtoupper( (string) $event['virtual_platform'] ) ) . ')</h4>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					if ( $can_view ) {
 						printf(
 							'<a href="%1$s" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-primary">%2$s</a>',
@@ -386,24 +413,30 @@ final class CardRenderer {
 				if ( ! empty( $event['location'] ) ) {
 					$loc = $event['location'];
 					echo '<div class="efp-card-block efp-card-location">';
-					echo '<h4>&#128205; ' . esc_html( Translator::t( 'location_heading', 'Ubicación', $lang ) ) . '</h4>';
-					echo '<p><strong>' . esc_html( (string) $loc['name'] ) . '</strong>';
+					echo '<h4 class="efp-card-heading">' . self::svg_icon( 'pin' ) . ' ' . esc_html( Translator::t( 'location_heading', 'Ubicación', $lang ) ) . '</h4>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					echo '<p class="efp-loc-summary"><strong>' . esc_html( (string) $loc['name'] ) . '</strong>';
 					if ( ! empty( $loc['address'] ) ) {
 						echo '<br>' . esc_html( (string) $loc['address'] );
 					}
 					if ( ! empty( $loc['phone'] ) ) {
 						$tel = preg_replace( '/[^0-9+]/', '', (string) $loc['phone'] );
-						echo '<br>&#128222; <a href="tel:' . esc_attr( (string) $tel ) . '" class="efp-phone-link">' . esc_html( (string) $loc['phone'] ) . '</a>';
+						echo '<br><a href="tel:' . esc_attr( (string) $tel ) . '" class="efp-phone-link">' . esc_html( (string) $loc['phone'] ) . '</a>';
 					}
 					echo '</p>';
 					if ( '' !== $loc['lat'] && '' !== $loc['lng'] ) {
+						$osm_url = 'https://www.openstreetmap.org/?mlat=' . rawurlencode( (string) $loc['lat'] ) . '&mlon=' . rawurlencode( (string) $loc['lng'] ) . '#map=16/' . rawurlencode( (string) $loc['lat'] ) . '/' . rawurlencode( (string) $loc['lng'] );
 						printf(
 							'<div class="efp-mini-map" data-lat="%1$s" data-lng="%2$s" data-title="%3$s"></div>'
-							. '<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm efp-expand-map-btn" data-efp-expand-map data-lat="%1$s" data-lng="%2$s" data-title="%3$s" style="margin-top:8px;">&#9974; %4$s</button>',
+							. '<div class="efp-map-actions">'
+							. '<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm efp-expand-map-btn" data-efp-expand-map data-lat="%1$s" data-lng="%2$s" data-title="%3$s">%4$s</button>'
+							. '<a href="%5$s" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-outline efp-btn-sm">%6$s</a>'
+							. '</div>',
 							esc_attr( (string) $loc['lat'] ),
 							esc_attr( (string) $loc['lng'] ),
 							esc_attr( (string) $loc['name'] ),
-							esc_html__( 'Ampliar mapa en pantalla completa', 'eventflow-pro' )
+							esc_html__( 'Ampliar mapa', 'eventflow-pro' ),
+							esc_url( $osm_url ),
+							esc_html__( 'Ver en OpenStreetMap', 'eventflow-pro' )
 						);
 					}
 					echo '</div>';
@@ -413,7 +446,7 @@ final class CardRenderer {
 			case 'organizer':
 				if ( ! empty( $event['organizers'] ) ) {
 					echo '<div class="efp-card-block efp-card-organizers">';
-					echo '<h4>' . esc_html( Translator::t( 'organizer_heading', 'Organizado por', $lang ) ) . '</h4>';
+					echo '<h4 class="efp-card-heading">' . self::svg_icon( 'users' ) . ' ' . esc_html( Translator::t( 'organizer_heading', 'Organizado por', $lang ) ) . '</h4>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					echo '<div class="efp-logos-grid">';
 					foreach ( $event['organizers'] as $org ) {
 						$logo = (string) ( $org['avatar'] ?? '' );
@@ -436,7 +469,7 @@ final class CardRenderer {
 			case 'vendors':
 				if ( ! empty( $event['vendors'] ) ) {
 					echo '<div class="efp-card-block efp-card-vendors">';
-					echo '<h4>&#127978; ' . esc_html__( 'Sponsors / Auspiciadores', 'eventflow-pro' ) . '</h4>';
+					echo '<h4 class="efp-card-heading">' . self::svg_icon( 'award' ) . ' ' . esc_html__( 'Auspiciadores / Sponsors', 'eventflow-pro' ) . '</h4>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					echo '<div class="efp-logos-grid">';
 					foreach ( $event['vendors'] as $vendor ) {
 						$logo = (string) ( $vendor['logo'] ?? '' );
@@ -458,7 +491,9 @@ final class CardRenderer {
 
 			case 'event_types':
 				if ( ! empty( $event['categories'] ) ) {
-					echo '<div class="efp-card-block efp-card-cats"><div class="efp-top-cats">';
+					echo '<div class="efp-card-block efp-card-cats">';
+					echo '<h4 class="efp-card-heading">' . self::svg_icon( 'tag' ) . ' ' . esc_html__( 'Categorías', 'eventflow-pro' ) . '</h4>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					echo '<div class="efp-top-cats">';
 					foreach ( $event['categories'] as $cat ) {
 						printf(
 							'<span class="efp-cat-tag" style="--efp-cat-color:%1$s;">%2$s</span>',
@@ -493,10 +528,11 @@ final class CardRenderer {
 
 					if ( ! empty( $items ) ) {
 						echo '<div class="efp-card-block efp-card-custom-meta">';
+						echo '<h4 class="efp-card-heading">' . self::svg_icon( 'info' ) . ' ' . esc_html__( 'Información adicional', 'eventflow-pro' ) . '</h4>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 						foreach ( $items as $cm ) {
 							echo '<div class="efp-cm-row"><strong>' . esc_html( (string) $cm['label'] ) . ':</strong> ';
 							if ( 'file' === $cm['type'] ) {
-								echo '<a href="' . esc_url( (string) $cm['value'] ) . '" target="_blank" rel="noopener noreferrer" download class="efp-btn efp-btn-outline efp-btn-sm">&#128206; ' . esc_html__( 'Descargar archivo', 'eventflow-pro' ) . '</a>';
+								echo '<a href="' . esc_url( (string) $cm['value'] ) . '" target="_blank" rel="noopener noreferrer" download class="efp-btn efp-btn-outline efp-btn-sm">' . esc_html__( 'Descargar archivo', 'eventflow-pro' ) . '</a>';
 							} elseif ( 'link' === $cm['type'] ) {
 								echo '<a href="' . esc_url( (string) $cm['value'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( (string) $cm['value'] ) . '</a>';
 							} else {
@@ -512,6 +548,7 @@ final class CardRenderer {
 			case 'highlights_health':
 				if ( ! empty( $event['highlights'] ) || ! empty( $event['health_notes'] ) ) {
 					echo '<div class="efp-card-block efp-card-highlights">';
+					echo '<h4 class="efp-card-heading">' . self::svg_icon( 'check' ) . ' ' . esc_html__( 'Características y Protocolos', 'eventflow-pro' ) . '</h4>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					if ( ! empty( $event['highlights'] ) ) {
 						echo '<div class="efp-highlight-chips">';
 						foreach ( $event['highlights'] as $h ) {
@@ -529,7 +566,7 @@ final class CardRenderer {
 			case 'faqs':
 				if ( ! empty( $event['faqs'] ) ) {
 					echo '<div class="efp-card-block efp-card-faqs">';
-					echo '<h4>' . esc_html( Translator::t( 'faqs_heading', 'Preguntas frecuentes', $lang ) ) . '</h4>';
+					echo '<h4 class="efp-card-heading">' . self::svg_icon( 'help' ) . ' ' . esc_html( Translator::t( 'faqs_heading', 'Preguntas frecuentes', $lang ) ) . '</h4>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					foreach ( $event['faqs'] as $faq ) {
 						echo '<details class="efp-faq-item"><summary>' . esc_html( (string) $faq['q'] ) . '</summary><p>' . esc_html( (string) $faq['a'] ) . '</p></details>';
 					}
@@ -539,6 +576,8 @@ final class CardRenderer {
 
 			case 'calendar_export':
 				echo '<div class="efp-card-block efp-card-exports">';
+				echo '<h4 class="efp-card-heading">' . self::svg_icon( 'download' ) . ' ' . esc_html__( 'Guardar en tu calendario', 'eventflow-pro' ) . '</h4>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<div class="efp-export-buttons">';
 				if ( ! empty( $event['gcal_url'] ) ) {
 					printf(
 						'<a href="%1$s" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-outline">%2$s</a>',
@@ -553,13 +592,13 @@ final class CardRenderer {
 						esc_html( Translator::t( 'download_ics', 'Descargar ICS', $lang ) )
 					);
 				}
-				echo '</div>';
+				echo '</div></div>';
 				break;
 
 			case 'related_events':
 				if ( ! empty( $event['related_ids'] ) ) {
 					echo '<div class="efp-card-block efp-card-related">';
-					echo '<h4>' . esc_html( Translator::t( 'related_heading', 'Eventos relacionados', $lang ) ) . '</h4><ul>';
+					echo '<h4 class="efp-card-heading">' . self::svg_icon( 'link' ) . ' ' . esc_html( Translator::t( 'related_heading', 'Eventos relacionados', $lang ) ) . '</h4><ul>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					foreach ( $event['related_ids'] as $rid ) {
 						$rpost = get_post( (int) $rid );
 						if ( $rpost && 'publish' === $rpost->post_status ) {
@@ -580,6 +619,30 @@ final class CardRenderer {
 				do_action( 'efp_eventcard_block_' . $block_id, $event, $lang );
 				break;
 		}
+	}
+
+	/**
+	 * Return crisp inline SVG icon for EventCard & Popup section headings.
+	 */
+	private static function svg_icon( string $name ): string {
+		$icons = array(
+			'details'  => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+			'calendar' => '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+			'globe'    => '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+			'video'    => '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>',
+			'pin'      => '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+			'users'    => '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+			'award'    => '<circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>',
+			'tag'      => '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
+			'info'     => '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+			'check'    => '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+			'help'     => '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+			'download' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+			'link'     => '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+		);
+
+		$path = $icons[ $name ] ?? $icons['info'];
+		return '<span class="efp-sec-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $path . '</svg></span>';
 	}
 
 	/**

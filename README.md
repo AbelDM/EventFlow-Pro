@@ -1,14 +1,25 @@
 # EventFlow Pro
 
-**EventFlow Pro** es una plataforma empresarial de gestión de eventos para WordPress diseñada con arquitectura modular (**Core + 27 Módulos activables**), PSR-4, PHP 8.2+ y experiencia visual minimalista, moderna y Mobile-First, con paridad funcional completa respecto a **EventON 5.1.3** y su ecosistema de addons.
+**EventFlow Pro** es una plataforma empresarial de gestión de eventos para WordPress diseñada con arquitectura modular (**Core + 25 Módulos activables**), PSR-4, PHP 8.2+ y experiencia visual minimalista, moderna y Mobile-First, con paridad funcional completa respecto a **EventON 5.1.3** y su ecosistema de addons.
 
-- **Versión actual:** `1.3.0`
+- **Versión actual:** `1.4.0`
 - **Requisitos:** WordPress `6.4+`, PHP `8.2+`
 - **Autor:** Abel Daza
 - **Soporte directo por WhatsApp:** [+51 994 447 715](https://wa.me/51994447715)
 - **Repositorio oficial:** https://github.com/AbelDM/EventFlow-Pro
 
 ---
+
+## Novedades de la versión 1.4.0
+
+- **Mapa Interactivo Leaflet (OpenStreetMap) directo al crear/editar cada evento:** Nueva pestaña **Ubicación (Mapa)** en el editor de eventos con buscador de direcciones Nominatim (ej. Lima, Perú), puntero arrastrable y clic directo en el mapa para fijar la **latitud y longitud exactas** de cada evento.
+- **Color distintivo por evento estilo EventON:** Nuevo metabox lateral **Color del Evento** con paleta de 16 colores predefinidos, selector libre y vista previa hexadecimal en vivo.
+- **Filtro mensual exacto en vista de lista:** Corregido el filtrado inicial en vista de lista (`list`) y tarjetas (`tile`) para mostrar estrictamente los eventos del mes seleccionado (por ejemplo, en Diciembre solo eventos de Diciembre).
+- **Organizadores y Auspiciadores ilimitados + Tamaño de logo configurable:** Corregido el repetidor para agregar más de 2 organizadores y auspiciadores sin límite, con vista previa inmediata y tamaño de logo más grande y configurable (`36–140px`, por defecto `64px`) en **Ajustes > General y Apariencia**.
+- **Popup y EventCard completos con íconos SVG:** Cada sección muestra su ícono y encabezado claro: **Detalle del evento**, **Fecha y Hora**, **Ubicación con mapa interactivo Leaflet**, **Organizado por**, **Auspiciadores / Sponsors**, **Información adicional**, **Características y Protocolos**, **Preguntas frecuentes** y **Guardar en tu calendario**.
+- **Miniatura de imagen destacada en lista garantizada:** Auto-sincronización de bloques en el Diseñador Card para que todos los eventos en la lista muestren siempre su miniatura de imagen destacada (`64×64px`), incluso al actualizar desde versiones anteriores.
+- **Botones de mes anterior/siguiente estilizados:** Flechas compactas (`28×28px`) resistentes a estilos de temas de WordPress.
+- **Limpieza de módulos:** Eliminadas las opciones de **Mapa de Asientos (Seat Map)** y **Guardar en Favoritos (Wishlist)** del panel y frontend.
 
 ## Novedades de la versión 1.3.0
 
@@ -57,15 +68,15 @@
 
 ---
 
-## Ecosistema Modular (27 Módulos Activables)
+## Ecosistema Modular (25 Módulos Activables)
 
 Activa o desactiva cada módulo desde **EventFlow Pro > Addons** para mantener el máximo rendimiento:
 
 | Categoría | Módulos incluidos |
 | :--- | :--- |
 | **Vistas Avanzadas (8)** | `FullCal` (mensual), `Daily View`, `Weekly View`, `Yearly View`, `Tile / Grid`, `Event Lists Extended`, `Event Slider`, `Events Map` (Leaflet/OSM y Google Maps con clusters numéricos) |
-| **Ticketing y Check-in (6)** | `Event Tickets` (WooCommerce), `Bookings` (franjas horarias con cupo atómico), `Dynamic Pricing` (Early Bird y descuento por rol), `Seat Map` (asientos con reserva temporal), `PDFer & QR` (tickets PDF 1.4 nativos + email), `Check-ins App` (escáner QR con cámara y manual) |
-| **RSVP y Comunidad (7)** | `RSVP Events`, `RSVP Waitlist`, `RSVP Invitees`, `RSVP Points`, `Action User` (envío frontend con moderación), `Event Wishlist`, `Event Polls` |
+| **Ticketing y Check-in (5)** | `Event Tickets` (WooCommerce), `Bookings` (franjas horarias con cupo atómico), `Dynamic Pricing` (Early Bird y descuento por rol), `PDFer & QR` (tickets PDF 1.4 nativos + email), `Check-ins App` (escáner QR con cámara y manual) |
+| **RSVP y Comunidad (6)** | `RSVP Events`, `RSVP Waitlist`, `RSVP Invitees`, `RSVP Points`, `Action User` (envío frontend con moderación), `Event Polls` |
 | **Contenido y Productividad (5)** | `Speakers & Schedule`, `Event Photos Plus` (galería Lightbox), `Filters Plus` (búsqueda AJAX + pills de color + visibilidad configurable), `Event Countdown`, `Quickly Editor` (modal en barra superior WP) |
 | **Inteligencia Artificial (1)** | `AI Assist Multi-API` (títulos, descripciones, FAQs, copy social y traductor IA) |
 
@@ -90,7 +101,6 @@ Activa o desactiva cada módulo desde **EventFlow Pro > Addons** para mantener e
   ```
   Tipos: `total_events`, `upcoming_count`, `past_count`, `featured_count`, `category_count`, `rsvp_count`, `tickets_count`.
 - **Envío de eventos por usuarios:** `[eventflow_submit_event require_login="yes" auto_publish="no"]`
-- **Favoritos del usuario:** `[eventflow_wishlist]`
 - **Puntos de asistencia RSVP:** `[eventflow_my_points]`
 - **Cuenta regresiva:** `[eventflow_countdown id="123"]`
 
@@ -109,7 +119,7 @@ Activa o desactiva cada módulo desde **EventFlow Pro > Addons** para mantener e
 ## Instalación y Actualizaciones Automáticas
 
 1. Descarga el paquete instalable desde:
-   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.3.0.zip
+   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.4.0.zip
 2. Súbelo en **WordPress > Plugins > Añadir nuevo > Subir plugin** y actívalo.
 3. El actualizador integrado (`includes/Core/Updater.php`) consulta automáticamente:
    `https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/info.json`

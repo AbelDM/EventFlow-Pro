@@ -69,11 +69,12 @@
 			if (Number.isNaN(lat) || Number.isNaN(lng)) return;
 
 			el.dataset.mapInit = '1';
-			const map = window.L.map(el).setView([lat, lng], 14);
+			const map = window.L.map(el).setView([lat, lng], 15);
 			window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 				attribution: '&copy; OpenStreetMap',
 			}).addTo(map);
 			window.L.marker([lat, lng]).addTo(map).bindPopup(el.dataset.title || '');
+			setTimeout(() => map.invalidateSize(), 180);
 		});
 	}
 
@@ -466,53 +467,8 @@
 		}
 	});
 
-	// Delegated clicks: Seat Map hold, Wishlist toggle, Poll voting
+	// Delegated clicks: Poll voting
 	document.addEventListener('click', async (e) => {
-		// 1. Wishlist toggle
-		const wishBtn = e.target.closest('[data-efp-wishlist]');
-		if (wishBtn) {
-			e.stopPropagation();
-			const body = new URLSearchParams({
-				action: 'efp_toggle_wishlist',
-				nonce: cfg.nonce,
-				event_id: wishBtn.dataset.efpWishlist || '',
-			});
-			const res = await fetch(cfg.ajaxUrl, { method: 'POST', body });
-			const json = await res.json();
-			if (json.success && json.data) {
-				wishBtn.classList.toggle('is-saved', !!json.data.saved);
-				wishBtn.innerHTML = json.data.saved ? '&#9829;' : '&#9825;';
-			}
-			return;
-		}
-
-		// 2. Seat Map hold
-		const seatBtn = e.target.closest('.efp-seat-btn');
-		if (seatBtn && !seatBtn.disabled) {
-			const wrap = seatBtn.closest('[data-efp-seatmap]');
-			const msgEl = wrap?.querySelector('[data-efp-seat-msg]');
-			const body = new URLSearchParams({
-				action: 'efp_hold_seat',
-				nonce: cfg.nonce,
-				event_id: wrap?.dataset.eventId || '',
-				seat_key: seatBtn.dataset.seatKey || '',
-			});
-			const res = await fetch(cfg.ajaxUrl, { method: 'POST', body });
-			const json = await res.json();
-			if (msgEl) {
-				msgEl.hidden = false;
-				msgEl.className = 'efp-form-feedback ' + (json.success ? 'is-success' : 'is-error');
-				msgEl.textContent = (json.data && json.data.message) || '';
-			}
-			if (json.success) {
-				seatBtn.classList.remove('efp-seat-available');
-				seatBtn.classList.add('efp-seat-held');
-				seatBtn.disabled = true;
-			}
-			return;
-		}
-
-		// 3. Poll vote
 		const pollBtn = e.target.closest('.efp-poll-option-btn');
 		if (pollBtn) {
 			const wrap = pollBtn.closest('[data-efp-poll]');

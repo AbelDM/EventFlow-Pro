@@ -42,13 +42,20 @@
 }
 
 .efp-nav-btn {
-	width: 34px;
-	height: 34px;
-	border-radius: 10px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	min-width: 28px;
+	min-height: 28px;
+	padding: 0 !important;
+	border-radius: 8px;
 	border: 1px solid var(--efp-border);
 	background: var(--efp-bg);
 	color: var(--efp-text);
-	font-size: 18px;
+	font-size: 15px;
+	font-weight: 700;
 	line-height: 1;
 	cursor: pointer;
 	transition: all 0.15s ease;
@@ -1675,4 +1682,88 @@
 	border-radius: 50%;
 	display: inline-block;
 }
+
+/* ==========================================================================
+   EventFlow Pro v1.4.0 — Larger Configurable Logos, List Featured Thumbs,
+   EventCard/Popup Section Icons & Map Actions
+   ========================================================================== */
+
+.efp-top-thumb {
+	width: 64px;
+	height: 64px;
+	flex: 0 0 64px;
+	border-radius: 10px;
+	overflow: hidden;
+	border: 1px solid rgba(15, 23, 42, 0.08);
+	background: #f1f5f9;
+}
+
+.efp-top-thumb img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.efp-logo-tile {
+	padding: 10px 16px;
+	min-width: 120px;
+	min-height: calc(var(--efp-brand-logo-size, 64px) + 16px);
+}
+
+.efp-brand-logo-img {
+	max-height: var(--efp-brand-logo-size, 64px);
+	max-width: calc(var(--efp-brand-logo-size, 64px) * 2.8);
+	width: auto;
+	height: auto;
+	object-fit: contain;
+	display: block;
+}
+
+.efp-card-heading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 10px;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--efp-text);
+	letter-spacing: 0.01em;
+}
+
+.efp-sec-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 8px;
+	background: rgba(37, 99, 235, 0.1);
+	color: var(--efp-event-color, var(--efp-primary));
+	flex-shrink: 0;
+}
+
+.efp-local-tz-btn .efp-sec-icon {
+	width: auto;
+	height: auto;
+	background: transparent;
+}
+
+.efp-map-actions,
+.efp-export-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+.efp-mini-map {
+	height: 230px;
+	width: 100%;
+	border-radius: 12px;
+	border: 1px solid var(--efp-border);
+	overflow: hidden;
+	margin-top: 8px;
+}
+
 

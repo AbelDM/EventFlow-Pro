@@ -78,6 +78,7 @@ final class Options {
 			'list_show_featured_image'     => true,
 			'list_card_bg_color'           => '#ffffff',
 			'list_bg_use_event_color'      => false,
+			'org_sponsor_logo_size'        => 64,
 			'filter_show_search'           => true,
 			'filter_show_category'         => true,
 			'filter_show_location'         => true,
@@ -127,7 +128,6 @@ final class Options {
 			'tickets_wc'          => false,
 			'bookings_slots'      => false,
 			'dynamic_pricing'     => false,
-			'seat_map'            => false,
 			'pdfer_qr'            => false,
 			'checkins'            => true,
 			// RSVP & Community
@@ -136,7 +136,6 @@ final class Options {
 			'rsvp_invitees'       => false,
 			'rsvp_points'         => false,
 			'action_user'         => false,
-			'wishlist'            => true,
 			'polls'               => false,
 			// Content & Productivity
 			'speakers_schedule'   => true,
