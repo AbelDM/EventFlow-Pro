@@ -3002,6 +3002,41 @@ article.efp-event-item {
 	}
 }
 
+/* ==========================================================================
+   EventFlow Pro v1.11.0 — Organizado por + Auspiciadores / Sponsors Side-by-Side
+   ========================================================================== */
+.efp-org-sponsors-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 20px;
+	align-items: start;
+}
+
+.efp-org-sponsors-grid > .efp-card-block {
+	margin: 0;
+	padding: 0;
+	border: none;
+	box-shadow: none;
+}
+
+.efp-org-sponsors-grid > .efp-card-vendors {
+	padding-left: 18px;
+	border-left: 1px solid var(--efp-border);
+}
+
+@media (max-width: 680px) {
+	.efp-org-sponsors-grid {
+		grid-template-columns: 1fr;
+		gap: 16px;
+	}
+	.efp-org-sponsors-grid > .efp-card-vendors {
+		padding-left: 0;
+		padding-top: 14px;
+		border-left: none;
+		border-top: 1px solid var(--efp-border);
+	}
+}
+
 
 
 

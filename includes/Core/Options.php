@@ -80,6 +80,7 @@ final class Options {
 			'list_apply_event_color_bg'    => true,
 			'org_sponsor_logo_size'        => 64,
 			'livenow_bg_color'             => '#0f172a',
+			'livenow_title_text'           => 'Eventos sucediendo ahora',
 			'default_reg_btn_text'         => 'REGISTRARSE AQUÍ',
 			'default_reg_helper_text'      => 'Para participar en este evento es necesario que se registre con sus datos.',
 			'default_reg_shortcode'        => '',

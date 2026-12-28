@@ -2,13 +2,18 @@
 
 **EventFlow Pro** es una plataforma empresarial de gestión de eventos para WordPress diseñada con arquitectura modular (**Core + 25 Módulos activables**), PSR-4, PHP 8.2+ y experiencia visual minimalista, moderna y Mobile-First, con paridad funcional completa respecto a **EventON 5.1.3** y su ecosistema de addons.
 
-- **Versión actual:** `1.10.1`
+- **Versión actual:** `1.11.0`
 - **Requisitos:** WordPress `6.4+`, PHP `8.2+`
 - **Autor:** Abel Daza
 - **Soporte directo por WhatsApp:** [+51 994 447 715](https://wa.me/51994447715)
 - **Repositorio oficial:** https://github.com/AbelDM/EventFlow-Pro
 
 ---
+
+## Novedades de la versión 1.11.0
+
+- **Auspiciadores / Sponsors al costado de Organizado por en el Popup:** Cuando un evento tiene organizadores y auspiciadores/sponsors, ambos bloques se muestran emparejados **lado a lado en 2 columnas** (apilándose automáticamente en móvil), evitando que los auspiciadores queden al final del popup.
+- **Texto de "Eventos sucediendo ahora" editable:** Nuevo campo en **EventFlow Pro > Ajustes > General y Apariencia** para personalizar el encabezado del banner *Live Now*, con el valor por defecto **`Eventos sucediendo ahora`**.
 
 ## Novedades de la versión 1.10.1
 
@@ -174,7 +179,7 @@ Activa o desactiva cada módulo desde **EventFlow Pro > Addons** para mantener e
 ## Instalación y Actualizaciones Automáticas
 
 1. Descarga el paquete instalable desde:
-   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.10.1.zip
+   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.11.0.zip
 2. Súbelo en **WordPress > Plugins > Añadir nuevo > Subir plugin** y actívalo.
 3. El actualizador integrado (`includes/Core/Updater.php`) consulta automáticamente:
    `https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/info.json`

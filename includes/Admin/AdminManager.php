@@ -770,8 +770,12 @@ final class AdminManager {
 								<input type="number" min="36" max="140" id="org_sponsor_logo_size" name="efp_settings[org_sponsor_logo_size]" value="<?php echo esc_attr( (string) ( $settings['org_sponsor_logo_size'] ?? 64 ) ); ?>" />
 							</div>
 							<div class="efp-field">
-								<label for="livenow_bg_color"><?php esc_html_e( 'Color de fondo de "Sucediendo ahora" (Live Now)', 'eventflow-pro' ); ?></label>
+								<label for="livenow_bg_color"><?php esc_html_e( 'Color de fondo de "Eventos sucediendo ahora" (Live Now)', 'eventflow-pro' ); ?></label>
 								<input type="color" id="livenow_bg_color" name="efp_settings[livenow_bg_color]" value="<?php echo esc_attr( (string) ( $settings['livenow_bg_color'] ?? '#0f172a' ) ); ?>" />
+							</div>
+							<div class="efp-field">
+								<label for="livenow_title_text"><?php esc_html_e( 'Texto del encabezado "Eventos sucediendo ahora" (Live Now)', 'eventflow-pro' ); ?></label>
+								<input type="text" id="livenow_title_text" name="efp_settings[livenow_title_text]" value="<?php echo esc_attr( (string) ( $settings['livenow_title_text'] ?? 'Eventos sucediendo ahora' ) ); ?>" placeholder="Eventos sucediendo ahora" />
 							</div>
 							<div class="efp-field efp-field-checkbox">
 								<label><input type="checkbox" name="efp_settings[list_show_featured_image]" value="1" <?php checked( ! empty( $settings['list_show_featured_image'] ) ); ?> /> <?php esc_html_e( 'Mostrar miniatura de imagen destacada en la vista de lista', 'eventflow-pro' ); ?></label>
@@ -1190,6 +1194,7 @@ final class AdminManager {
 				$clean['list_card_bg_color']        = sanitize_hex_color( (string) ( $raw['list_card_bg_color'] ?? '#ffffff' ) ) ?: '#ffffff';
 				$clean['org_sponsor_logo_size']     = max( 36, min( 140, absint( $raw['org_sponsor_logo_size'] ?? 64 ) ) );
 				$clean['livenow_bg_color']          = sanitize_hex_color( (string) ( $raw['livenow_bg_color'] ?? '#0f172a' ) ) ?: '#0f172a';
+				$clean['livenow_title_text']        = sanitize_text_field( (string) ( $raw['livenow_title_text'] ?? 'Eventos sucediendo ahora' ) );
 				$clean['list_show_featured_image']  = ! empty( $raw['list_show_featured_image'] );
 				$clean['list_apply_event_color_bg'] = ! empty( $raw['list_apply_event_color_bg'] );
 				$clean['default_reg_btn_text']      = sanitize_text_field( (string) ( $raw['default_reg_btn_text'] ?? 'REGISTRARSE AQUÍ' ) );

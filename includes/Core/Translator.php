@@ -47,7 +47,7 @@ final class Translator {
 			'status_cancelled'     => 'Cancelado',
 			'status_finished'      => 'FINALIZADO',
 			'view_past_events'     => 'Ver eventos pasados',
-			'happening_now'        => 'Sucediendo ahora',
+			'happening_now'        => 'Eventos sucediendo ahora',
 			'virtual_event'        => 'Evento Virtual',
 			'hybrid_event'         => 'Evento Híbrido',
 			'join_virtual'         => 'Unirse al evento virtual',

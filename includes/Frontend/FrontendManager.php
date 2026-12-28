@@ -497,8 +497,13 @@ final class FrontendManager {
 	private function render_live_now_calendar( array $live_events, array $ctx ): string {
 		$lang       = (string) ( $ctx['lang'] ?? 'L1' );
 		$next_event = EventQuery::query_next_upcoming( $ctx );
-		$live_bg    = sanitize_hex_color( (string) $this->plugin->options()->get( 'livenow_bg_color', '#0f172a' ) ) ?: '#0f172a';
+		$opts       = $this->plugin->options();
+		$live_bg    = sanitize_hex_color( (string) $opts->get( 'livenow_bg_color', '#0f172a' ) ) ?: '#0f172a';
 		$live_mode  = CardRenderer::is_dark_color( $live_bg ) ? 'is-dark-bg' : 'is-light-bg';
+		$live_title = trim( (string) $opts->get( 'livenow_title_text', 'Eventos sucediendo ahora' ) );
+		if ( '' === $live_title ) {
+			$live_title = Translator::t( 'happening_now', 'Eventos sucediendo ahora', $lang );
+		}
 
 		ob_start();
 		?>
@@ -506,7 +511,7 @@ final class FrontendManager {
 			<div class="efp-livenow-banner <?php echo esc_attr( $live_mode ); ?>" style="--efp-livenow-bg:<?php echo esc_attr( $live_bg ); ?>;background:<?php echo esc_attr( $live_bg ); ?>;">
 				<div class="efp-livenow-status">
 					<span class="efp-live-pulse" aria-hidden="true"></span>
-					<span class="efp-livenow-badge-text"><?php echo esc_html( Translator::t( 'happening_now', 'SUCEDIENDO AHORA', $lang ) ); ?></span>
+					<span class="efp-livenow-badge-text"><?php echo esc_html( $live_title ); ?></span>
 				</div>
 			</div>
 

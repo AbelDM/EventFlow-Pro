@@ -56,14 +56,46 @@ final class CardRenderer {
 	 * @param string               $lang  Language slot.
 	 */
 	public static function render_card_body( array $event, string $lang = 'L1' ): string {
-		$designer     = self::get_designer_layout();
-		$reg_rendered = false;
+		$designer        = self::get_designer_layout();
+		$reg_rendered    = false;
+		$vendors_enabled = false;
+		foreach ( $designer['eventcard'] as $b ) {
+			if ( 'vendors' === (string) ( $b['id'] ?? '' ) && ! empty( $b['enabled'] ) ) {
+				$vendors_enabled = true;
+				break;
+			}
+		}
+		$vendors_rendered = false;
+
 		ob_start();
 		foreach ( $designer['eventcard'] as $block ) {
 			if ( empty( $block['enabled'] ) ) {
 				continue;
 			}
 			$bid = (string) $block['id'];
+
+			if ( 'vendors' === $bid && $vendors_rendered ) {
+				continue;
+			}
+
+			if ( 'organizer' === $bid ) {
+				$has_orgs    = ! empty( $event['organizers'] );
+				$has_vendors = $vendors_enabled && ! empty( $event['vendors'] );
+				if ( $has_orgs && $has_vendors ) {
+					echo '<div class="efp-card-block efp-org-sponsors-grid">';
+					self::render_card_block( 'organizer', $event, $lang );
+					self::render_card_block( 'vendors', $event, $lang );
+					echo '</div>';
+					$vendors_rendered = true;
+				} elseif ( $has_orgs ) {
+					self::render_card_block( 'organizer', $event, $lang );
+				} elseif ( $has_vendors ) {
+					self::render_card_block( 'vendors', $event, $lang );
+					$vendors_rendered = true;
+				}
+				continue;
+			}
+
 			self::render_card_block( $bid, $event, $lang );
 			if ( 'datetime_tz' === $bid ) {
 				self::render_registration_cta( $event, $lang );
