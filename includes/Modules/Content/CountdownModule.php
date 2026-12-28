@@ -38,16 +38,34 @@ final class CountdownModule extends AbstractModule {
 	}
 
 	public function boot(): void {
+		add_action( 'efp_eventtop_actions', array( $this, 'render_in_list' ), 8, 2 );
 		add_action( 'efp_eventcard_block_tickets_rsvp', array( $this, 'render_in_card' ), 5, 2 );
 		add_shortcode( 'eventflow_countdown', array( $this, 'render_shortcode' ) );
 	}
 
-	public function render_in_card( array $event, string $lang ): void {
+	/**
+	 * Render compact live countdown directly inside the event list item when enabled.
+	 */
+	public function render_in_list( array $event, string $lang ): void {
+		if ( empty( $event['countdown_enabled'] ) || ! empty( $event['is_finished'] ) ) {
+			return;
+		}
 		$start_ts = (int) ( $event['instance']['start_ts'] ?? 0 );
 		if ( $start_ts <= time() ) {
 			return;
 		}
-		echo self::render_timer_markup( $start_ts, $lang ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo self::render_timer_markup( $start_ts, $lang, true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+
+	public function render_in_card( array $event, string $lang ): void {
+		if ( empty( $event['countdown_enabled'] ) || ! empty( $event['is_finished'] ) ) {
+			return;
+		}
+		$start_ts = (int) ( $event['instance']['start_ts'] ?? 0 );
+		if ( $start_ts <= time() ) {
+			return;
+		}
+		echo self::render_timer_markup( $start_ts, $lang, false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	public function render_shortcode( array|string $atts = array() ): string {
@@ -69,13 +87,14 @@ final class CountdownModule extends AbstractModule {
 		wp_enqueue_style( 'efp-frontend' );
 		wp_enqueue_script( 'efp-frontend' );
 
-		return self::render_timer_markup( $start_ts, sanitize_text_field( (string) $atts['lang'] ) );
+		return self::render_timer_markup( $start_ts, sanitize_text_field( (string) $atts['lang'] ), false );
 	}
 
-	private static function render_timer_markup( int $target_ts, string $lang ): string {
+	public static function render_timer_markup( int $target_ts, string $lang, bool $compact = false ): string {
+		$cls = $compact ? 'efp-countdown-bar efp-countdown-top' : 'efp-countdown-bar';
 		ob_start();
 		?>
-		<div class="efp-countdown-bar" data-efp-countdown="<?php echo esc_attr( (string) $target_ts ); ?>">
+		<div class="<?php echo esc_attr( $cls ); ?>" data-efp-countdown="<?php echo esc_attr( (string) $target_ts ); ?>">
 			<span class="efp-countdown-label">&#9203; <?php echo esc_html( Translator::t( 'countdown_starts_in', 'Comienza en', $lang ) ); ?></span>
 			<div class="efp-countdown-units">
 				<span><strong data-unit="d">00</strong><small>d</small></span>

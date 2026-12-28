@@ -60,16 +60,16 @@ final class MetaBoxes {
 	}
 
 	/**
-	 * Render EventON-style Event Color side metabox with curated swatches, picker, and Light/Dark mode.
+	 * Render EventON-style Event Color side metabox with curated swatches and automatic contrast preview.
 	 */
 	public function render_color_metabox( \WP_Post $post ): void {
-		$event_color  = (string) get_post_meta( $post->ID, '_efp_color', true ) ?: '#2563eb';
-		$color_scheme = (string) get_post_meta( $post->ID, '_efp_color_scheme', true ) ?: 'auto';
-		$swatches     = array(
+		$event_color = (string) get_post_meta( $post->ID, '_efp_color', true ) ?: '#2563eb';
+		$swatches    = array(
 			'#2563eb', '#1d4ed8', '#0284c7', '#0891b2',
-			'#059669', '#16a34a', '#65a30d', '#facc15',
-			'#ea580c', '#dc2626', '#e11d48', '#f472b6',
-			'#9333ea', '#e2e8f0', '#334155', '#0f172a',
+			'#059669', '#16a34a', '#65a30d', '#ca8a04',
+			'#ea580c', '#dc2626', '#e11d48', '#db2777',
+			'#9333ea', '#7c3aed', '#334155', '#0f172a',
+			'#ffffff',
 		);
 		?>
 		<div class="efp-color-box-wrap">
@@ -79,24 +79,16 @@ final class MetaBoxes {
 			</div>
 			<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
 				<input type="color" id="efp_color" name="efp_color" value="<?php echo esc_attr( $event_color ); ?>" style="width:48px;height:36px;padding:2px;cursor:pointer;" />
-				<span class="description"><?php esc_html_e( 'Elige un color o selecciona de la paleta:', 'eventflow-pro' ); ?></span>
+				<span class="description"><?php esc_html_e( 'Al elegir un color el contraste se ajusta automáticamente (Dark con texto blanco, o Light si es blanco/claro).', 'eventflow-pro' ); ?></span>
 			</div>
-			<div class="efp-color-swatches" style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:12px;">
+			<div class="efp-color-swatches" style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;">
 				<?php foreach ( $swatches as $hex ) : ?>
 					<button type="button"
 						class="efp-color-swatch <?php echo strtolower( $event_color ) === $hex ? 'is-selected' : ''; ?>"
 						data-efp-swatch="<?php echo esc_attr( $hex ); ?>"
 						title="<?php echo esc_attr( strtoupper( $hex ) ); ?>"
-						style="width:100%;aspect-ratio:1/1;border-radius:6px;border:2px solid <?php echo strtolower( $event_color ) === $hex ? '#0f172a' : 'rgba(15,23,42,0.12)'; ?>;background:<?php echo esc_attr( $hex ); ?>;cursor:pointer;padding:0;"></button>
+						style="width:100%;aspect-ratio:1/1;border-radius:6px;border:2px solid <?php echo strtolower( $event_color ) === $hex ? '#0f172a' : 'rgba(15,23,42,0.16)'; ?>;background:<?php echo esc_attr( $hex ); ?>;cursor:pointer;padding:0;"></button>
 				<?php endforeach; ?>
-			</div>
-			<div class="efp-field">
-				<label for="efp_color_scheme" style="display:block;font-weight:600;margin-bottom:4px;"><?php esc_html_e( 'Modo de contraste (Light / Dark)', 'eventflow-pro' ); ?></label>
-				<select id="efp_color_scheme" name="efp_color_scheme" style="width:100%;">
-					<option value="auto" <?php selected( $color_scheme, 'auto' ); ?>><?php esc_html_e( 'Automático (detectar según color)', 'eventflow-pro' ); ?></option>
-					<option value="dark" <?php selected( $color_scheme, 'dark' ); ?>><?php esc_html_e( 'Dark — Fondo oscuro (texto blanco)', 'eventflow-pro' ); ?></option>
-					<option value="light" <?php selected( $color_scheme, 'light' ); ?>><?php esc_html_e( 'Light — Fondo claro (texto oscuro)', 'eventflow-pro' ); ?></option>
-				</select>
 			</div>
 		</div>
 		<?php
@@ -111,6 +103,7 @@ final class MetaBoxes {
 		$start_dt      = (string) get_post_meta( $post->ID, '_efp_start_datetime', true );
 		$end_dt        = (string) get_post_meta( $post->ID, '_efp_end_datetime', true );
 		$checkin_time  = (string) get_post_meta( $post->ID, '_efp_checkin_time', true );
+		$countdown_on  = (bool) get_post_meta( $post->ID, '_efp_countdown_enabled', true );
 		$duration_mode = (string) get_post_meta( $post->ID, '_efp_duration_mode', true ) ?: 'standard';
 		$timezone      = (string) get_post_meta( $post->ID, '_efp_timezone', true ) ?: (string) $this->plugin->options()->get( 'default_timezone', wp_timezone_string() );
 		$repeat_type   = (string) get_post_meta( $post->ID, '_efp_repeat_type', true ) ?: 'none';
@@ -234,6 +227,12 @@ final class MetaBoxes {
 						<div class="efp-field">
 							<label for="efp_checkin_time"><?php esc_html_e( 'Hora de Check-in / Apertura de puertas', 'eventflow-pro' ); ?></label>
 							<input type="text" id="efp_checkin_time" name="efp_checkin_time" value="<?php echo esc_attr( $checkin_time ); ?>" placeholder="Ej. 08:30 AM (30 min antes)" />
+						</div>
+						<div class="efp-field efp-field-checkbox">
+							<label>
+								<input type="checkbox" name="efp_countdown_enabled" value="1" <?php checked( $countdown_on ); ?> />
+								<strong>&#9203; <?php esc_html_e( 'Activar Event Countdown (mostrar cuenta regresiva en la lista y ficha del evento)', 'eventflow-pro' ); ?></strong>
+							</label>
 						</div>
 					</div>
 
@@ -668,8 +667,7 @@ final class MetaBoxes {
 		update_post_meta( $post_id, '_efp_repeat_count', max( 1, min( 50, absint( $_POST['efp_repeat_count'] ?? 1 ) ) ) );
 		update_post_meta( $post_id, '_efp_repeat_custom_dates', sanitize_textarea_field( wp_unslash( (string) ( $_POST['efp_repeat_custom_dates'] ?? '' ) ) ) );
 		update_post_meta( $post_id, '_efp_color', sanitize_hex_color( wp_unslash( (string) ( $_POST['efp_color'] ?? '#2563eb' ) ) ) ?: '#2563eb' );
-		$c_scheme = sanitize_key( wp_unslash( (string) ( $_POST['efp_color_scheme'] ?? 'auto' ) ) );
-		update_post_meta( $post_id, '_efp_color_scheme', in_array( $c_scheme, array( 'auto', 'dark', 'light' ), true ) ? $c_scheme : 'auto' );
+		update_post_meta( $post_id, '_efp_countdown_enabled', ! empty( $_POST['efp_countdown_enabled'] ) ? 1 : 0 );
 		update_post_meta( $post_id, '_efp_eventtop_text_color', sanitize_hex_color( wp_unslash( (string) ( $_POST['efp_eventtop_text_color'] ?? '' ) ) ) ?: '' );
 		update_post_meta( $post_id, '_efp_custom_thumb_url', esc_url_raw( wp_unslash( (string) ( $_POST['efp_custom_thumb_url'] ?? '' ) ) ) );
 		update_post_meta( $post_id, '_efp_featured', ! empty( $_POST['efp_featured'] ) ? 1 : 0 );

@@ -2,13 +2,22 @@
 
 **EventFlow Pro** es una plataforma empresarial de gestión de eventos para WordPress diseñada con arquitectura modular (**Core + 25 Módulos activables**), PSR-4, PHP 8.2+ y experiencia visual minimalista, moderna y Mobile-First, con paridad funcional completa respecto a **EventON 5.1.3** y su ecosistema de addons.
 
-- **Versión actual:** `1.6.0`
+- **Versión actual:** `1.7.0`
 - **Requisitos:** WordPress `6.4+`, PHP `8.2+`
 - **Autor:** Abel Daza
 - **Soporte directo por WhatsApp:** [+51 994 447 715](https://wa.me/51994447715)
 - **Repositorio oficial:** https://github.com/AbelDM/EventFlow-Pro
 
 ---
+
+## Novedades de la versión 1.7.0
+
+- **Fecha destacada en lista (Fondo blanco y texto negro, más grande):** El bloque de fecha en la vista de lista ahora siempre tiene fondo blanco (`#ffffff`), texto negro (`#000000`) y tipografía más grande y notoria (`28px` el día).
+- **Contraste 100% automático:** Si eliges un color para el evento se aplica modo oscuro (texto blanco); si el fondo es blanco o muy claro se aplica modo claro (texto oscuro), sin necesidad de selector manual.
+- **Miniatura más grande en la lista:** Imagen destacada ampliada a `96×96px` (`76×76px` en móvil) con marco y sombra sutil.
+- **Etiqueta de modalidad en lista:** Cada evento muestra automáticamente su insignia de modalidad (**Presencial**, **Evento Virtual** o **Híbrido**).
+- **Event Countdown configurable por evento y visible en la lista:** Nuevo checkbox **Activar Event Countdown** en la pestaña *Fecha y Recurrencia* al crear/editar un evento; al activarlo, la cuenta regresiva en tiempo real se muestra directamente en la lista de eventos y en la ficha.
+- **Texto "Evento organizado por" en la lista:** Muestra en texto limpio los organizadores del evento en la lista (manteniendo los logos visuales al abrir el popup/EventCard).
 
 ## Novedades de la versión 1.6.0
 
@@ -137,7 +146,7 @@ Activa o desactiva cada módulo desde **EventFlow Pro > Addons** para mantener e
 ## Instalación y Actualizaciones Automáticas
 
 1. Descarga el paquete instalable desde:
-   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.6.0.zip
+   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.7.0.zip
 2. Súbelo en **WordPress > Plugins > Añadir nuevo > Subir plugin** y actívalo.
 3. El actualizador integrado (`includes/Core/Updater.php`) consulta automáticamente:
    `https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/info.json`

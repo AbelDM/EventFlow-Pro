@@ -170,7 +170,8 @@ final class CardRenderer {
 	}
 
 	/**
-	 * Determine if a hex color is dark using YIQ luminance to auto-switch text contrast.
+	 * Determine if a hex color should use dark-mode (white text) automatically.
+	 * Any chosen color (YIQ < 210) is treated as dark; white/near-white is light.
 	 */
 	public static function is_dark_color( string $hex ): bool {
 		$hex = ltrim( trim( $hex ), '#' );
@@ -185,20 +186,14 @@ final class CardRenderer {
 		$b   = hexdec( substr( $hex, 4, 2 ) );
 		$yiq = ( ( $r * 299 ) + ( $g * 587 ) + ( $b * 114 ) ) / 1000;
 
-		return $yiq < 145;
+		return $yiq < 210;
 	}
 
 	/**
-	 * Resolve whether a background should use dark-mode (white text) or light-mode (dark text)
-	 * respecting an explicit per-event scheme ('dark', 'light') or auto-detecting via YIQ luminance.
+	 * Resolve contrast mode automatically based on the background color.
 	 */
 	public static function resolve_is_dark( string $hex, string $scheme = 'auto' ): bool {
-		if ( 'dark' === $scheme ) {
-			return true;
-		}
-		if ( 'light' === $scheme ) {
-			return false;
-		}
+		unset( $scheme );
 		return self::is_dark_color( $hex );
 	}
 
@@ -223,8 +218,7 @@ final class CardRenderer {
 		// Apply each event's distinctive color to its list card background by default.
 		$use_ev_bg  = (bool) $opts->get( 'list_apply_event_color_bg', true );
 		$card_bg    = $use_ev_bg ? $color : (string) $opts->get( 'list_card_bg_color', '#ffffff' );
-		$scheme     = $use_ev_bg ? (string) ( $event['color_scheme'] ?? 'auto' ) : 'auto';
-		$is_dark_bg = self::resolve_is_dark( $card_bg, $scheme );
+		$is_dark_bg = self::resolve_is_dark( $card_bg );
 
 		$style_vars = '--efp-event-color: ' . esc_attr( $color ) . '; --efp-list-card-bg: ' . esc_attr( $card_bg ) . ';';
 		if ( ! empty( $event['eventtop_text_color'] ) ) {
@@ -320,33 +314,53 @@ final class CardRenderer {
 				break;
 
 			case 'title':
+				$org_names = array();
+				if ( ! empty( $event['organizers'] ) && is_array( $event['organizers'] ) ) {
+					foreach ( $event['organizers'] as $org ) {
+						$n = trim( (string) ( $org['name'] ?? '' ) );
+						if ( '' !== $n ) {
+							$org_names[] = $n;
+						}
+					}
+					$org_names = array_values( array_unique( $org_names ) );
+				}
 				?>
 				<div class="efp-top-title-group">
 					<h3 class="efp-event-title"><?php echo esc_html( (string) $event['title'] ); ?></h3>
 					<?php if ( ! empty( $event['subtitle'] ) ) : ?>
 						<p class="efp-event-subtitle"><?php echo esc_html( (string) $event['subtitle'] ); ?></p>
 					<?php endif; ?>
+					<?php if ( ! empty( $org_names ) ) : ?>
+						<p class="efp-top-org-text">
+							<strong><?php esc_html_e( 'Evento organizado por:', 'eventflow-pro' ); ?></strong>
+							<?php echo esc_html( implode( ', ', $org_names ) ); ?>
+						</p>
+					<?php endif; ?>
 				</div>
 				<?php
 				break;
 
 			case 'status_pill':
-				$has_pills = ! empty( $event['is_finished'] ) || ! empty( $event['is_happening_now'] ) || 'scheduled' !== $event['status'] || ! empty( $event['featured'] );
-				if ( $has_pills ) {
-					echo '<div class="efp-top-pills">';
-					if ( ! empty( $event['is_finished'] ) ) {
-						echo '<span class="efp-pill-badge efp-pill-finished">' . esc_html( Translator::t( 'status_finished', 'FINALIZADO', $lang ) ) . '</span>';
-					} elseif ( ! empty( $event['is_happening_now'] ) ) {
-						echo '<span class="efp-pill-badge efp-pill-status-live_now">&#9679; ' . esc_html( Translator::t( 'happening_now', 'Sucediendo ahora', $lang ) ) . '</span>';
-					}
-					if ( ! empty( $event['featured'] ) ) {
-						echo '<span class="efp-pill-badge efp-pill-featured">' . esc_html( Translator::t( 'featured', 'Destacado', $lang ) ) . '</span>';
-					}
-					if ( 'scheduled' !== $event['status'] && empty( $event['is_finished'] ) ) {
-						echo '<span class="efp-pill-badge efp-pill-status-' . esc_attr( (string) $event['status'] ) . '">' . esc_html( Translator::t( 'status_' . $event['status'], ucfirst( (string) $event['status'] ), $lang ) ) . '</span>';
-					}
-					echo '</div>';
+				$mode       = (string) ( $event['attendance_mode'] ?? 'in_person' );
+				$mode_label = match ( $mode ) {
+					'online' => Translator::t( 'virtual_event', 'Evento Virtual', $lang ),
+					'hybrid' => Translator::t( 'hybrid_event', 'Híbrido', $lang ),
+					default  => __( 'Presencial', 'eventflow-pro' ),
+				};
+				echo '<div class="efp-top-pills">';
+				echo '<span class="efp-pill-badge efp-pill-mode efp-pill-mode-' . esc_attr( $mode ) . '">' . esc_html( $mode_label ) . '</span>';
+				if ( ! empty( $event['is_finished'] ) ) {
+					echo '<span class="efp-pill-badge efp-pill-finished">' . esc_html( Translator::t( 'status_finished', 'FINALIZADO', $lang ) ) . '</span>';
+				} elseif ( ! empty( $event['is_happening_now'] ) ) {
+					echo '<span class="efp-pill-badge efp-pill-status-live_now">&#9679; ' . esc_html( Translator::t( 'happening_now', 'Sucediendo ahora', $lang ) ) . '</span>';
 				}
+				if ( ! empty( $event['featured'] ) ) {
+					echo '<span class="efp-pill-badge efp-pill-featured">' . esc_html( Translator::t( 'featured', 'Destacado', $lang ) ) . '</span>';
+				}
+				if ( 'scheduled' !== $event['status'] && empty( $event['is_finished'] ) ) {
+					echo '<span class="efp-pill-badge efp-pill-status-' . esc_attr( (string) $event['status'] ) . '">' . esc_html( Translator::t( 'status_' . $event['status'], ucfirst( (string) $event['status'] ), $lang ) ) . '</span>';
+				}
+				echo '</div>';
 				break;
 
 			case 'time_meta':

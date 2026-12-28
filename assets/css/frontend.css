@@ -2098,6 +2098,148 @@
 	font-weight: var(--efp-typo-popup-heading-weight, 700) !important;
 }
 
+/* ==========================================================================
+   EventFlow Pro v1.7.0 — Prominent White/Black Date Badge, Larger 96px Thumb,
+   Presencial/Virtual/Híbrido Pills, Organizer Text & EventTop Countdown
+   ========================================================================== */
+
+/* Always white background with bold black text, larger and prominent */
+.efp-event-item .efp-date-badge,
+.efp-event-item.is-dark-bg .efp-date-badge,
+.efp-event-item.is-light-bg .efp-date-badge {
+	background: #ffffff !important;
+	color: #0f172a !important;
+	border: 1px solid rgba(15, 23, 42, 0.14) !important;
+	min-width: 82px;
+	padding: 10px 14px;
+	border-radius: 12px;
+	box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+	text-align: center;
+	flex-shrink: 0;
+}
+
+.efp-event-item .efp-date-badge .efp-date-day,
+.efp-event-item.is-dark-bg .efp-date-badge .efp-date-day,
+.efp-event-item.is-light-bg .efp-date-badge .efp-date-day {
+	color: #000000 !important;
+	font-size: 28px !important;
+	font-weight: 800 !important;
+	line-height: 1;
+	display: block;
+}
+
+.efp-event-item .efp-date-badge .efp-date-mon,
+.efp-event-item.is-dark-bg .efp-date-badge .efp-date-mon,
+.efp-event-item.is-light-bg .efp-date-badge .efp-date-mon {
+	color: #0f172a !important;
+	font-size: 13px !important;
+	font-weight: 800 !important;
+	letter-spacing: 0.06em;
+	margin-top: 3px;
+	display: block;
+}
+
+.efp-event-item .efp-date-badge .efp-date-year,
+.efp-event-item.is-dark-bg .efp-date-badge .efp-date-year,
+.efp-event-item.is-light-bg .efp-date-badge .efp-date-year {
+	color: #1e293b !important;
+	font-size: 12px !important;
+	font-weight: 700 !important;
+	margin-top: 1px;
+	display: block;
+}
+
+/* Larger Event List Thumbnail */
+.efp-top-thumb {
+	width: 96px;
+	height: 96px;
+	flex: 0 0 96px;
+	border-radius: 12px;
+	box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+	border: 2px solid rgba(255, 255, 255, 0.75);
+}
+
+@media (max-width: 640px) {
+	.efp-top-thumb {
+		width: 76px;
+		height: 76px;
+		flex: 0 0 76px;
+	}
+}
+
+/* Organizer Text Line inside Event List */
+.efp-top-org-text {
+	margin: 4px 0 0;
+	font-size: var(--efp-typo-list-meta-size, 13px);
+	font-weight: var(--efp-typo-list-meta-weight, 500);
+	line-height: 1.35;
+}
+
+.efp-event-item.is-dark-bg .efp-top-org-text {
+	color: rgba(255, 255, 255, 0.92);
+}
+
+.efp-event-item.is-light-bg .efp-top-org-text {
+	color: #334155;
+}
+
+/* Attendance Mode Badges (Presencial / Virtual / Híbrido) */
+.efp-pill-mode-in_person {
+	background: #0f172a !important;
+	color: #ffffff !important;
+}
+
+.efp-pill-mode-online {
+	background: #0284c7 !important;
+	color: #ffffff !important;
+}
+
+.efp-pill-mode-hybrid {
+	background: #7c3aed !important;
+	color: #ffffff !important;
+}
+
+/* Compact Live Countdown inside Event List (EventTop) */
+.efp-countdown-top {
+	margin: 0;
+	padding: 6px 10px;
+	border-radius: 10px;
+	background: rgba(15, 23, 42, 0.88);
+	color: #ffffff;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+	flex-shrink: 0;
+}
+
+.efp-countdown-top .efp-countdown-label {
+	color: #e2e8f0;
+	font-size: 11px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.efp-countdown-top .efp-countdown-units {
+	display: inline-flex;
+	gap: 5px;
+}
+
+.efp-countdown-top .efp-countdown-units span {
+	background: rgba(255, 255, 255, 0.14);
+	color: #ffffff;
+	padding: 3px 6px;
+	border-radius: 6px;
+	font-size: 11px;
+	line-height: 1.1;
+}
+
+.efp-countdown-top .efp-countdown-units strong {
+	color: #ffffff;
+	font-size: 13px;
+}
+
+
 
 
 

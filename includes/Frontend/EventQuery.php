@@ -423,6 +423,7 @@ final class EventQuery {
 			'color_scheme'        => (string) get_post_meta( $id, '_efp_color_scheme', true ) ?: 'auto',
 			'eventtop_text_color' => (string) get_post_meta( $id, '_efp_eventtop_text_color', true ),
 			'hide_single_title'   => (bool) get_post_meta( $id, '_efp_hide_single_title', true ),
+			'countdown_enabled'   => (bool) get_post_meta( $id, '_efp_countdown_enabled', true ),
 			'checkin_time'        => (string) get_post_meta( $id, '_efp_checkin_time', true ),
 			'duration_human'      => $duration_human,
 			'is_finished'         => $is_finished,
