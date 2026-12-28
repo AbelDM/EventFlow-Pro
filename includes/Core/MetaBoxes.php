@@ -149,6 +149,13 @@ final class MetaBoxes {
 		$sponsor_logos = get_post_meta( $post->ID, '_efp_event_sponsors_logos', true );
 		$sponsor_logos = is_array( $sponsor_logos ) ? $sponsor_logos : array();
 
+		$reg_enabled   = (bool) get_post_meta( $post->ID, '_efp_reg_enabled', true );
+		$reg_mode      = (string) get_post_meta( $post->ID, '_efp_reg_mode', true ) ?: 'form_modal';
+		$reg_btn_text  = (string) get_post_meta( $post->ID, '_efp_reg_btn_text', true );
+		$reg_shortcode = (string) get_post_meta( $post->ID, '_efp_reg_shortcode', true );
+		$reg_ext_url   = (string) get_post_meta( $post->ID, '_efp_reg_external_url', true );
+		$reg_capacity  = absint( get_post_meta( $post->ID, '_efp_reg_capacity', true ) );
+
 		$related_ids   = get_post_meta( $post->ID, '_efp_related_events', true );
 		$related_ids   = is_array( $related_ids ) ? array_map( 'intval', $related_ids ) : array();
 
@@ -178,6 +185,7 @@ final class MetaBoxes {
 			<ul class="efp-metabox-nav" role="tablist">
 				<li><button type="button" class="efp-tab-btn is-active" data-tab="datetime"><?php esc_html_e( 'Fecha y Recurrencia', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="location"><?php esc_html_e( 'Ubicación (Mapa)', 'eventflow-pro' ); ?></button></li>
+				<li><button type="button" class="efp-tab-btn" data-tab="registration"><?php esc_html_e( 'Inscripción / Registro', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="general"><?php esc_html_e( 'Estado y Estilo', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="org_sponsors"><?php esc_html_e( 'Organizadores y Sponsors', 'eventflow-pro' ); ?></button></li>
 				<li><button type="button" class="efp-tab-btn" data-tab="virtual"><?php esc_html_e( 'Evento Virtual', 'eventflow-pro' ); ?></button></li>
@@ -302,6 +310,44 @@ final class MetaBoxes {
 						<div class="efp-field">
 							<label for="efp_event_lng"><?php esc_html_e( 'Longitud (exacta)', 'eventflow-pro' ); ?></label>
 							<input type="text" id="efp_event_lng" name="efp_location_lng" value="<?php echo esc_attr( $loc_lng ); ?>" placeholder="-77.042793" />
+						</div>
+					</div>
+				</div>
+
+				<!-- TAB 1C: Inscripción / Registro (Boletín WP, Formulario Integrado o Enlace Externo) -->
+				<div class="efp-tab-panel" data-panel="registration">
+					<p class="description" style="margin-bottom:12px;">
+						<?php esc_html_e( 'Activa un botón de inscripción para eventos con control de aforo o registro previo. Puedes abrir un formulario en ventana emergente (conectado a Boletín WP u otro plugin mediante shortcode, o el formulario integrado de EventFlow Pro) o redirigir a un enlace externo.', 'eventflow-pro' ); ?>
+					</p>
+					<div class="efp-field-grid">
+						<div class="efp-field efp-field-checkbox">
+							<label>
+								<input type="checkbox" name="efp_reg_enabled" value="1" <?php checked( $reg_enabled ); ?> />
+								<strong><?php esc_html_e( 'Habilitar botón de inscripción para este evento', 'eventflow-pro' ); ?></strong>
+							</label>
+						</div>
+						<div class="efp-field">
+							<label for="efp_reg_btn_text"><?php esc_html_e( 'Texto del botón (configurable)', 'eventflow-pro' ); ?></label>
+							<input type="text" id="efp_reg_btn_text" name="efp_reg_btn_text" value="<?php echo esc_attr( $reg_btn_text ); ?>" placeholder="<?php echo esc_attr( (string) $this->plugin->options()->get( 'default_reg_btn_text', 'REGISTRARSE AQUÍ' ) ); ?>" />
+						</div>
+						<div class="efp-field">
+							<label for="efp_reg_mode"><?php esc_html_e( 'Acción al hacer clic en el botón', 'eventflow-pro' ); ?></label>
+							<select id="efp_reg_mode" name="efp_reg_mode">
+								<option value="form_modal" <?php selected( $reg_mode, 'form_modal' ); ?>><?php esc_html_e( 'Abrir formulario en ventana emergente (Boletín WP / Shortcode / Integrado)', 'eventflow-pro' ); ?></option>
+								<option value="external_link" <?php selected( $reg_mode, 'external_link' ); ?>><?php esc_html_e( 'Abrir enlace externo en nueva pestaña', 'eventflow-pro' ); ?></option>
+							</select>
+						</div>
+						<div class="efp-field">
+							<label for="efp_reg_capacity"><?php esc_html_e( 'Aforo máximo (0 = ilimitado, para formulario integrado)', 'eventflow-pro' ); ?></label>
+							<input type="number" min="0" max="100000" id="efp_reg_capacity" name="efp_reg_capacity" value="<?php echo esc_attr( (string) $reg_capacity ); ?>" />
+						</div>
+						<div class="efp-field">
+							<label for="efp_reg_shortcode"><?php esc_html_e( 'Shortcode de formulario (ej. Boletín WP — opcional, vacío usa global o integrado)', 'eventflow-pro' ); ?></label>
+							<input type="text" id="efp_reg_shortcode" name="efp_reg_shortcode" value="<?php echo esc_attr( $reg_shortcode ); ?>" placeholder="[boletin_wp_form]" />
+						</div>
+						<div class="efp-field">
+							<label for="efp_reg_external_url"><?php esc_html_e( 'URL externa de inscripción (si elegiste enlace externo)', 'eventflow-pro' ); ?></label>
+							<input type="url" id="efp_reg_external_url" name="efp_reg_external_url" value="<?php echo esc_attr( $reg_ext_url ); ?>" placeholder="https://forms.gle/... o https://tulink.com/registro" />
 						</div>
 					</div>
 				</div>
@@ -620,6 +666,15 @@ final class MetaBoxes {
 		update_post_meta( $post_id, '_efp_external_url', esc_url_raw( wp_unslash( (string) ( $_POST['efp_external_url'] ?? '' ) ) ) );
 		update_post_meta( $post_id, '_efp_virtual_url', esc_url_raw( wp_unslash( (string) ( $_POST['efp_virtual_url'] ?? '' ) ) ) );
 		update_post_meta( $post_id, '_efp_health_notes', sanitize_textarea_field( wp_unslash( (string) ( $_POST['efp_health_notes'] ?? '' ) ) ) );
+
+		// Registration CTA settings (Boletin WP / custom form shortcode / external link).
+		update_post_meta( $post_id, '_efp_reg_enabled', ! empty( $_POST['efp_reg_enabled'] ) ? 1 : 0 );
+		$reg_mode = sanitize_key( wp_unslash( (string) ( $_POST['efp_reg_mode'] ?? 'form_modal' ) ) );
+		update_post_meta( $post_id, '_efp_reg_mode', in_array( $reg_mode, array( 'form_modal', 'external_link' ), true ) ? $reg_mode : 'form_modal' );
+		update_post_meta( $post_id, '_efp_reg_btn_text', sanitize_text_field( wp_unslash( (string) ( $_POST['efp_reg_btn_text'] ?? '' ) ) ) );
+		update_post_meta( $post_id, '_efp_reg_shortcode', sanitize_text_field( wp_unslash( (string) ( $_POST['efp_reg_shortcode'] ?? '' ) ) ) );
+		update_post_meta( $post_id, '_efp_reg_external_url', esc_url_raw( wp_unslash( (string) ( $_POST['efp_reg_external_url'] ?? '' ) ) ) );
+		update_post_meta( $post_id, '_efp_reg_capacity', absint( $_POST['efp_reg_capacity'] ?? 0 ) );
 
 		// Highlights.
 		$highlights = isset( $_POST['efp_highlights'] ) && is_array( $_POST['efp_highlights'] )

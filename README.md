@@ -2,13 +2,25 @@
 
 **EventFlow Pro** es una plataforma empresarial de gestión de eventos para WordPress diseñada con arquitectura modular (**Core + 25 Módulos activables**), PSR-4, PHP 8.2+ y experiencia visual minimalista, moderna y Mobile-First, con paridad funcional completa respecto a **EventON 5.1.3** y su ecosistema de addons.
 
-- **Versión actual:** `1.4.0`
+- **Versión actual:** `1.5.0`
 - **Requisitos:** WordPress `6.4+`, PHP `8.2+`
 - **Autor:** Abel Daza
 - **Soporte directo por WhatsApp:** [+51 994 447 715](https://wa.me/51994447715)
 - **Repositorio oficial:** https://github.com/AbelDM/EventFlow-Pro
 
 ---
+
+## Novedades de la versión 1.5.0
+
+- **Miniatura primero y luego la fecha:** En la vista de lista cada evento muestra primero su miniatura de imagen destacada y a continuación el badge de fecha.
+- **Fechas sin redundancia + formato `a.m.` / `p.m.`:** Si un evento inicia y termina el mismo día, muestra la fecha una sola vez seguida del rango horario con `a.m.` / `p.m.` (ej. `21/11/2026 · 07:00 a.m. – 11:00 a.m.`).
+- **Buscador alineado:** Corregido el posicionamiento del ícono SVG de búsqueda dentro del cuadro de búsqueda de filtros.
+- **Sin logos de organizadores en la lista:** Los logos de organizadores se muestran exclusivamente al abrir el evento (EventCard / Popup / Página individual).
+- **Tipografía y Textos Configurables (`Ajustes > Tipografía y Textos`):** Configura **color, tamaño (px) y grosor** para filtros, títulos de lista, metadatos de lista, botones y popups/EventCard.
+- **Color del evento aplicado al fondo de la tarjeta en lista:** El color elegido para cada evento se aplica automáticamente al fondo de su tarjeta en la lista con contraste automático (texto claro en fondos oscuros).
+- **Filtro de eventos pasados corregido:** En "Ver eventos pasados" se excluyen estrictamente los eventos del mes actual (en zona horaria de WordPress) y cualquier registro sin fecha, atenuando el selector del mes actual mientras navegas eventos pasados.
+- **Botón de Inscripción (`REGISTRARSE AQUÍ`) configurable:** Nueva pestaña **Inscripción / Registro** en cada evento (y opción global en Ajustes) con texto configurable para abrir un modal conectado a **Boletín WP** (o cualquier shortcode de formulario), usar el formulario integrado con control de aforo o enlazar a una URL externa.
+- **Obtener direcciones multimodo:** Botón desplegable **Obtener direcciones** debajo del mapa con rutas directas para **Mejor ruta**, **En auto**, **Transporte público**, **Caminando**, **En bicicleta**, **Waze** y **OpenStreetMap**.
 
 ## Novedades de la versión 1.4.0
 
@@ -119,7 +131,7 @@ Activa o desactiva cada módulo desde **EventFlow Pro > Addons** para mantener e
 ## Instalación y Actualizaciones Automáticas
 
 1. Descarga el paquete instalable desde:
-   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.4.0.zip
+   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.5.0.zip
 2. Súbelo en **WordPress > Plugins > Añadir nuevo > Subir plugin** y actívalo.
 3. El actualizador integrado (`includes/Core/Updater.php`) consulta automáticamente:
    `https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/info.json`

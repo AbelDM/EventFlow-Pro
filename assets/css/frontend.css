@@ -1766,4 +1766,191 @@
 	margin-top: 8px;
 }
 
+/* ==========================================================================
+   EventFlow Pro v1.5.0 — Centered Search Icon, Configurable Typography Vars,
+   Registration Modal (Boletin WP / Built-in) & Multi-Mode Directions
+   ========================================================================== */
+
+/* Fix search bar icon alignment inside .efp-filter-search-wrap */
+.efp-filter-search-wrap {
+	position: relative;
+	flex: 1 1 260px;
+	display: flex;
+	align-items: center;
+}
+
+.efp-filter-search-wrap .efp-search-icon {
+	position: absolute;
+	left: 13px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 18px;
+	height: 18px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--efp-muted);
+	pointer-events: none;
+	line-height: 1;
+	z-index: 2;
+}
+
+.efp-filters-evo .efp-filter-search {
+	width: 100% !important;
+	margin: 0 !important;
+	padding: 10px 14px 10px 40px !important;
+	box-sizing: border-box !important;
+	line-height: 1.4;
+}
+
+/* Dim month jumper while viewing past events (previous months backwards) */
+.efp-month-jumper.is-past-mode {
+	opacity: 0.45;
+}
+
+/* Configurable Typography Variables */
+.efp-filters-bar,
+.efp-filters-bar input,
+.efp-filters-bar select,
+.efp-filters-bar label,
+.efp-color-pill,
+.efp-evo-filter-toggle {
+	color: var(--efp-typo-filters-color, inherit);
+	font-size: var(--efp-typo-filters-size, 13px);
+	font-weight: var(--efp-typo-filters-weight, 600);
+}
+
+.efp-eventtop .efp-event-title {
+	color: var(--efp-typo-list-title-color, var(--efp-eventtop-text, inherit));
+	font-size: var(--efp-typo-list-title-size, 17px);
+	font-weight: var(--efp-typo-list-title-weight, 700);
+}
+
+.efp-eventtop .efp-event-subtitle,
+.efp-eventtop .efp-top-meta,
+.efp-eventtop .efp-date-mon,
+.efp-eventtop .efp-date-year {
+	color: var(--efp-typo-list-meta-color, inherit);
+	font-size: var(--efp-typo-list-meta-size, 13px);
+	font-weight: var(--efp-typo-list-meta-weight, 500);
+}
+
+.efp-btn,
+.efp-view-btn {
+	color: var(--efp-typo-btn-color, inherit);
+	font-size: var(--efp-typo-btn-size, 13px);
+	font-weight: var(--efp-typo-btn-weight, 600);
+}
+
+.efp-btn-primary,
+.efp-view-btn.is-active {
+	color: var(--efp-typo-btn-color, #ffffff);
+}
+
+.efp-modal-header h2,
+.efp-eventcard .efp-card-heading {
+	color: var(--efp-typo-popup-title-color, inherit);
+	font-weight: var(--efp-typo-popup-title-weight, 700);
+}
+
+.efp-modal-header h2 {
+	font-size: var(--efp-typo-popup-title-size, 22px);
+}
+
+.efp-eventcard,
+.efp-eventcard p,
+.efp-eventcard li,
+.efp-modal-content .efp-eventcard-inner {
+	color: var(--efp-typo-popup-body-color, var(--efp-text));
+	font-size: var(--efp-typo-popup-body-size, 14px);
+	font-weight: var(--efp-typo-popup-body-weight, 400);
+}
+
+/* Registration CTA & Modal Form */
+.efp-card-reg-cta {
+	display: flex;
+	justify-content: flex-start;
+	padding-bottom: 12px;
+	border-bottom: 1px dashed var(--efp-border);
+}
+
+.efp-reg-cta-btn {
+	padding: 11px 22px;
+	font-size: 14px;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+	box-shadow: 0 6px 18px rgba(37, 99, 235, 0.25);
+}
+
+.efp-reg-cta-btn .efp-sec-icon {
+	background: transparent;
+	color: currentColor;
+	width: auto;
+	height: auto;
+}
+
+.efp-reg-capacity-pill {
+	display: inline-block;
+	margin: 0 0 12px;
+	padding: 6px 12px;
+	border-radius: 999px;
+	background: #eff6ff;
+	color: #1d4ed8;
+	font-size: 13px;
+}
+
+/* Multi-mode Directions (Obtener direcciones) */
+.efp-directions-box {
+	position: relative;
+	display: inline-block;
+}
+
+.efp-directions-box summary {
+	list-style: none;
+}
+
+.efp-directions-box summary::-webkit-details-marker {
+	display: none;
+}
+
+.efp-directions-trigger .efp-sec-icon {
+	width: auto;
+	height: auto;
+	background: transparent;
+	color: currentColor;
+}
+
+.efp-directions-modes {
+	margin-top: 8px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 10px 12px;
+	background: #f8fafc;
+	border: 1px solid var(--efp-border);
+	border-radius: 12px;
+}
+
+.efp-dir-mode {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 6px 12px;
+	border-radius: 999px;
+	background: #ffffff;
+	border: 1px solid #cbd5e1;
+	color: #0f172a;
+	font-size: 12px;
+	font-weight: 600;
+	text-decoration: none;
+	transition: all 0.15s ease;
+}
+
+.efp-dir-mode:hover {
+	border-color: var(--efp-primary);
+	background: var(--efp-primary);
+	color: #ffffff;
+}
+
+
 

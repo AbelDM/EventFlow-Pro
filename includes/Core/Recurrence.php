@@ -178,25 +178,86 @@ final class Recurrence {
 	 * @return array<string, mixed>
 	 */
 	private static function format_instance( int $index, DateTimeImmutable $start, DateTimeImmutable $end, string $tz_name, string $duration ): array {
-		return array(
+		$start_dmy  = $start->format( 'd/m/Y' );
+		$end_dmy    = $end->format( 'd/m/Y' );
+		$start_ampm = self::format_dt_ampm( $start );
+		$end_ampm   = self::format_dt_ampm( $end );
+
+		$inst = array(
 			'repeat_interval' => $index,
 			'start_ts'        => $start->getTimestamp(),
 			'end_ts'          => $end->getTimestamp(),
 			'start_iso'       => $start->format( DATE_ATOM ),
 			'end_iso'         => $end->format( DATE_ATOM ),
 			'start_date'      => $start->format( 'Y-m-d' ),
-			'start_date_dmy'  => $start->format( 'd/m/Y' ),
+			'start_date_dmy'  => $start_dmy,
 			'start_time'      => $start->format( 'H:i' ),
+			'start_time_ampm' => $start_ampm,
 			'end_date'        => $end->format( 'Y-m-d' ),
-			'end_date_dmy'    => $end->format( 'd/m/Y' ),
+			'end_date_dmy'    => $end_dmy,
 			'end_time'        => $end->format( 'H:i' ),
+			'end_time_ampm'   => $end_ampm,
 			'timezone'        => $tz_name,
 			'duration_mode'   => $duration,
 		);
+
+		$inst['formatted_range'] = self::format_event_range( $inst );
+
+		return $inst;
 	}
 
 	/**
-	 * Format a timestamp in strict Day/Month/Year order (e.g. 27/12/2026 18:00).
+	 * Format a DateTimeImmutable time as 12-hour with lowercase a.m. / p.m. (e.g. 07:00 a.m.).
+	 */
+	private static function format_dt_ampm( DateTimeImmutable $dt ): string {
+		$meridiem = 'am' === $dt->format( 'a' ) ? 'a.m.' : 'p.m.';
+		return $dt->format( 'h:i' ) . ' ' . $meridiem;
+	}
+
+	/**
+	 * Format a timestamp's time as 12-hour with a.m. / p.m.
+	 */
+	public static function format_time_ampm( int $timestamp, string $tz_name = '' ): string {
+		if ( $timestamp <= 0 ) {
+			return '';
+		}
+		$tz = self::resolve_timezone( $tz_name );
+		$dt = ( new DateTimeImmutable( '@' . $timestamp ) )->setTimezone( $tz );
+
+		return self::format_dt_ampm( $dt );
+	}
+
+	/**
+	 * Format an event date/time range avoiding duplicate date when start and end fall on the same day.
+	 *
+	 * @param array<string, mixed> $inst Normalized instance array.
+	 */
+	public static function format_event_range( array $inst ): string {
+		$start_dmy  = (string) ( $inst['start_date_dmy'] ?? $inst['start_date'] ?? '' );
+		$end_dmy    = (string) ( $inst['end_date_dmy'] ?? $inst['end_date'] ?? '' );
+		$start_ampm = (string) ( $inst['start_time_ampm'] ?? $inst['start_time'] ?? '' );
+		$end_ampm   = (string) ( $inst['end_time_ampm'] ?? $inst['end_time'] ?? '' );
+		$mode       = (string) ( $inst['duration_mode'] ?? 'standard' );
+
+		if ( 'all_day' === $mode ) {
+			if ( '' !== $end_dmy && $end_dmy !== $start_dmy ) {
+				return $start_dmy . ' → ' . $end_dmy . ' · ' . __( 'Todo el día', 'eventflow-pro' );
+			}
+			return $start_dmy . ' · ' . __( 'Todo el día', 'eventflow-pro' );
+		}
+
+		if ( '' !== $start_dmy && $start_dmy === $end_dmy ) {
+			if ( '' !== $end_ampm && $end_ampm !== $start_ampm ) {
+				return $start_dmy . ' · ' . $start_ampm . ' – ' . $end_ampm;
+			}
+			return $start_dmy . ' · ' . $start_ampm;
+		}
+
+		return trim( $start_dmy . ' ' . $start_ampm ) . ' → ' . trim( $end_dmy . ' ' . $end_ampm );
+	}
+
+	/**
+	 * Format a timestamp in strict Day/Month/Year order with a.m. / p.m. (e.g. 27/12/2026 06:00 p.m.).
 	 */
 	public static function format_dmy( int $timestamp, string $tz_name = '', bool $with_time = true ): string {
 		if ( $timestamp <= 0 ) {
@@ -205,7 +266,7 @@ final class Recurrence {
 		$tz = self::resolve_timezone( $tz_name );
 		$dt = ( new DateTimeImmutable( '@' . $timestamp ) )->setTimezone( $tz );
 
-		return $with_time ? $dt->format( 'd/m/Y H:i' ) : $dt->format( 'd/m/Y' );
+		return $with_time ? $dt->format( 'd/m/Y' ) . ' ' . self::format_dt_ampm( $dt ) : $dt->format( 'd/m/Y' );
 	}
 
 	/**

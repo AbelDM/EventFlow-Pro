@@ -87,18 +87,33 @@
 
 		try {
 			const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-			const fmt = new Intl.DateTimeFormat('es-PE', {
+			const dateFmt = new Intl.DateTimeFormat('es-PE', {
 				day: '2-digit',
 				month: '2-digit',
 				year: 'numeric',
-				hour: '2-digit',
-				minute: '2-digit',
-				hour12: false,
 				timeZone: userTz,
 			});
-			const startStr = fmt.format(new Date(startIso));
-			const endStr = endIso ? fmt.format(new Date(endIso)) : '';
-			output.textContent = label + ' ' + startStr + (endStr ? ' → ' + endStr : '') + ' (' + userTz + ')';
+			const timeFmt = new Intl.DateTimeFormat('es-PE', {
+				hour: '2-digit',
+				minute: '2-digit',
+				hour12: true,
+				timeZone: userTz,
+			});
+			const sDateObj = new Date(startIso);
+			const sDate = dateFmt.format(sDateObj);
+			const sTime = timeFmt.format(sDateObj);
+			let rangeText = sDate + ' · ' + sTime;
+			if (endIso) {
+				const eDateObj = new Date(endIso);
+				const eDate = dateFmt.format(eDateObj);
+				const eTime = timeFmt.format(eDateObj);
+				if (eDate === sDate) {
+					rangeText = sDate + ' · ' + sTime + ' – ' + eTime;
+				} else {
+					rangeText = sDate + ' ' + sTime + ' → ' + eDate + ' ' + eTime;
+				}
+			}
+			output.textContent = label + ' ' + rangeText + ' (' + userTz + ')';
 			output.hidden = false;
 		} catch (e) {
 			output.textContent = startIso;
@@ -125,9 +140,14 @@
 		const loadMoreBtn = cal.querySelector('[data-efp-load-more]');
 		const monthSel = cal.querySelector('.efp-jumper-month');
 		const yearSel = cal.querySelector('.efp-jumper-year');
+		const jumperWrap = cal.querySelector('.efp-month-jumper');
 		const pastBtn = cal.querySelector('[data-efp-toggle-past]');
 		const modal = cal.querySelector('[data-efp-modal]');
 		const modalContent = cal.querySelector('[data-efp-modal-content]');
+
+		if (jumperWrap && state.past_only === 'yes') {
+			jumperWrap.classList.add('is-past-mode');
+		}
 
 		async function fetchCalendar(append = false) {
 			if (!bodyEl) return;
@@ -217,6 +237,9 @@
 					pastBtn.classList.remove('is-active');
 					pastBtn.setAttribute('aria-pressed', 'false');
 				}
+				if (jumperWrap) {
+					jumperWrap.classList.remove('is-past-mode');
+				}
 			}
 		}
 
@@ -263,6 +286,9 @@
 			}
 			pastBtn.classList.toggle('is-active', nextActive);
 			pastBtn.setAttribute('aria-pressed', nextActive ? 'true' : 'false');
+			if (jumperWrap) {
+				jumperWrap.classList.toggle('is-past-mode', nextActive);
+			}
 			fetchCalendar(false);
 		});
 
@@ -623,5 +649,63 @@
 			attribution: '&copy; OpenStreetMap contributors',
 		}).addTo(map);
 		window.L.marker([lat, lng]).addTo(map).bindPopup(title).openPopup();
+	});
+
+	// 4. Event Registration Modal (Boletin WP / Shortcode / Built-in Form)
+	document.addEventListener('click', async (e) => {
+		const regBtn = e.target.closest('[data-efp-open-reg]');
+		if (!regBtn) return;
+		e.preventDefault();
+		e.stopPropagation();
+
+		const eventId = regBtn.dataset.efpOpenReg || '';
+		if (!eventId) return;
+
+		const cfg = window.efpFront || { ajaxUrl: '', nonce: '' };
+		let regModal = document.getElementById('efp-global-reg-modal');
+		if (!regModal) {
+			regModal = document.createElement('div');
+			regModal.id = 'efp-global-reg-modal';
+			regModal.className = 'efp-modal';
+			regModal.setAttribute('role', 'dialog');
+			regModal.setAttribute('aria-modal', 'true');
+			regModal.innerHTML =
+				'<div class="efp-modal-backdrop" data-efp-reg-close></div>' +
+				'<div class="efp-modal-shell" style="max-width:600px;">' +
+				'<button type="button" class="efp-modal-close" data-efp-reg-close aria-label="Cerrar">&times;</button>' +
+				'<div class="efp-modal-dialog"><div class="efp-modal-content" data-efp-reg-content></div></div>' +
+				'</div>';
+			regModal.addEventListener('click', (ev) => {
+				if (ev.target.closest('[data-efp-reg-close]')) {
+					regModal.hidden = true;
+				}
+			});
+			document.body.appendChild(regModal);
+		}
+
+		const contentEl = regModal.querySelector('[data-efp-reg-content]');
+		if (contentEl) {
+			contentEl.innerHTML = '<div style="padding:32px;text-align:center;">Cargando formulario de inscripción...</div>';
+		}
+		regModal.hidden = false;
+
+		try {
+			const payload = new URLSearchParams({
+				action: 'efp_get_registration_form',
+				nonce: cfg.nonce,
+				event_id: eventId,
+			});
+			const res = await fetch(cfg.ajaxUrl, { method: 'POST', body: payload });
+			const json = await res.json();
+			if (contentEl) {
+				contentEl.innerHTML = (json.success && json.data && json.data.html)
+					? json.data.html
+					: '<div style="padding:24px;">No se pudo cargar el formulario de inscripción.</div>';
+			}
+		} catch (err) {
+			if (contentEl) {
+				contentEl.innerHTML = '<div style="padding:24px;">Error de conexión al cargar el formulario.</div>';
+			}
+		}
 	});
 })();

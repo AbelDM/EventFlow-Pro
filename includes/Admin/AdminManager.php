@@ -661,6 +661,7 @@ final class AdminManager {
 
 		$tabs = array(
 			'general'      => __( 'General y Apariencia', 'eventflow-pro' ),
+			'typography'   => __( 'Tipografía y Textos', 'eventflow-pro' ),
 			'single_event' => __( 'Página de Evento', 'eventflow-pro' ),
 			'integrations' => __( 'Mapas y Virtuales', 'eventflow-pro' ),
 			'automation'   => __( 'Webhooks e IA', 'eventflow-pro' ),
@@ -675,7 +676,7 @@ final class AdminManager {
 			<?php
 			$this->render_header(
 				__( 'Ajustes de EventFlow Pro', 'eventflow-pro' ),
-				__( 'Configura apariencia, página de un solo evento, zonas horarias, integraciones, webhooks, uso de IA, actualizaciones y soporte técnico.', 'eventflow-pro' )
+				__( 'Configura apariencia, tipografía de textos, página de evento, inscripción, zonas horarias, integraciones, webhooks, IA, actualizaciones y soporte técnico.', 'eventflow-pro' )
 			);
 			?>
 
@@ -695,7 +696,7 @@ final class AdminManager {
 				<input type="search" id="efp-settings-search" class="efp-search-input" placeholder="<?php esc_attr_e( 'Buscar un ajuste en esta página...', 'eventflow-pro' ); ?>" />
 			</div>
 
-			<?php if ( in_array( $tab, array( 'general', 'single_event', 'integrations', 'automation' ), true ) ) : ?>
+			<?php if ( in_array( $tab, array( 'general', 'typography', 'single_event', 'integrations', 'automation' ), true ) ) : ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="efp-panel" id="efp-settings-form">
 					<input type="hidden" name="action" value="efp_save_settings" />
 					<input type="hidden" name="tab" value="<?php echo esc_attr( $tab ); ?>" />
@@ -770,7 +771,21 @@ final class AdminManager {
 							</div>
 							<div class="efp-field efp-field-checkbox">
 								<label><input type="checkbox" name="efp_settings[list_show_featured_image]" value="1" <?php checked( ! empty( $settings['list_show_featured_image'] ) ); ?> /> <?php esc_html_e( 'Mostrar miniatura de imagen destacada en la vista de lista', 'eventflow-pro' ); ?></label>
-								<label><input type="checkbox" name="efp_settings[list_bg_use_event_color]" value="1" <?php checked( ! empty( $settings['list_bg_use_event_color'] ) ); ?> /> <?php esc_html_e( 'Usar el color propio de cada evento como fondo de la tarjeta en lista (con contraste automático)', 'eventflow-pro' ); ?></label>
+								<label><input type="checkbox" name="efp_settings[list_apply_event_color_bg]" value="1" <?php checked( ! isset( $settings['list_apply_event_color_bg'] ) || ! empty( $settings['list_apply_event_color_bg'] ) ); ?> /> <?php esc_html_e( 'Aplicar el color propio de cada evento al fondo de su tarjeta en la lista (con contraste automático)', 'eventflow-pro' ); ?></label>
+							</div>
+						</div>
+
+						<hr class="efp-divider" />
+						<h3><?php esc_html_e( 'Inscripción / Registro por defecto (Boletín WP o formulario personalizado)', 'eventflow-pro' ); ?></h3>
+						<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Configura el texto por defecto del botón de inscripción y un shortcode de formulario global (por ejemplo de Boletín WP) para abrirlo al hacer clic en "REGISTRARSE AQUÍ". Cada evento también puede usar su propio shortcode o un enlace externo.', 'eventflow-pro' ); ?></p>
+						<div class="efp-field-grid">
+							<div class="efp-field">
+								<label for="default_reg_btn_text"><?php esc_html_e( 'Texto por defecto del botón de inscripción', 'eventflow-pro' ); ?></label>
+								<input type="text" id="default_reg_btn_text" name="efp_settings[default_reg_btn_text]" value="<?php echo esc_attr( (string) ( $settings['default_reg_btn_text'] ?? 'REGISTRARSE AQUÍ' ) ); ?>" placeholder="REGISTRARSE AQUÍ" />
+							</div>
+							<div class="efp-field">
+								<label for="default_reg_shortcode"><?php esc_html_e( 'Shortcode de formulario global (ej. Boletín WP)', 'eventflow-pro' ); ?></label>
+								<input type="text" id="default_reg_shortcode" name="efp_settings[default_reg_shortcode]" value="<?php echo esc_attr( (string) ( $settings['default_reg_shortcode'] ?? '' ) ); ?>" placeholder="[boletin_wp_form] o vacío para formulario integrado" />
 							</div>
 						</div>
 
@@ -802,6 +817,58 @@ final class AdminManager {
 							<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=efp_export_csv' ), 'efp_export_csv_nonce' ) ); ?>" class="button"><?php esc_html_e( 'Exportar todos los eventos (CSV)', 'eventflow-pro' ); ?></a>
 							<a href="<?php echo esc_url( Recurrence::get_ics_url( 0 ) ); ?>" class="button"><?php esc_html_e( 'Descargar calendario completo (.ICS)', 'eventflow-pro' ); ?></a>
 						</p>
+					<?php elseif ( 'typography' === $tab ) : ?>
+						<?php
+						$weights = array(
+							'400' => '400 — Normal',
+							'500' => '500 — Medio',
+							'600' => '600 — Semi-negrita',
+							'700' => '700 — Negrita',
+							'800' => '800 — Extra negrita',
+						);
+						$typo_groups = array(
+							'filters'     => array( 'label' => __( 'Textos de Filtros y Búsqueda', 'eventflow-pro' ), 'def_size' => 13, 'def_weight' => '600' ),
+							'list_title'  => array( 'label' => __( 'Lista de Eventos — Títulos', 'eventflow-pro' ), 'def_size' => 17, 'def_weight' => '700' ),
+							'list_meta'   => array( 'label' => __( 'Lista de Eventos — Subtítulos, Fechas y Metadatos', 'eventflow-pro' ), 'def_size' => 13, 'def_weight' => '500' ),
+							'btn'         => array( 'label' => __( 'Botones (Calendario, Filtros y Acciones)', 'eventflow-pro' ), 'def_size' => 13, 'def_weight' => '600' ),
+							'popup_title' => array( 'label' => __( 'Popups / EventCard — Títulos y Encabezados', 'eventflow-pro' ), 'def_size' => 22, 'def_weight' => '700' ),
+							'popup_body'  => array( 'label' => __( 'Popups / EventCard — Textos y Descripciones', 'eventflow-pro' ), 'def_size' => 14, 'def_weight' => '400' ),
+						);
+						?>
+						<h2><?php esc_html_e( 'Tipografía y Textos Configurables', 'eventflow-pro' ); ?></h2>
+						<p class="description" style="margin-bottom:16px;"><?php esc_html_e( 'Personaliza el color (déjalo vacío para contraste automático), tamaño en píxeles y grosor de fuente para filtros, lista de eventos, botones y popups.', 'eventflow-pro' ); ?></p>
+						<?php foreach ( $typo_groups as $gk => $gmeta ) : ?>
+							<?php
+							$col_key = 'typo_' . $gk . '_color';
+							$sz_key  = 'typo_' . $gk . '_size';
+							$wt_key  = 'typo_' . $gk . '_weight';
+							$cur_col = (string) ( $settings[ $col_key ] ?? '' );
+							$cur_sz  = (int) ( $settings[ $sz_key ] ?? $gmeta['def_size'] );
+							$cur_wt  = (string) ( $settings[ $wt_key ] ?? $gmeta['def_weight'] );
+							?>
+							<h3 style="margin:18px 0 8px;"><?php echo esc_html( $gmeta['label'] ); ?></h3>
+							<div class="efp-field-grid">
+								<div class="efp-field">
+									<label for="<?php echo esc_attr( $col_key ); ?>"><?php esc_html_e( 'Color del texto (hex o vacío = auto)', 'eventflow-pro' ); ?></label>
+									<div style="display:flex;gap:8px;align-items:center;">
+										<input type="text" id="<?php echo esc_attr( $col_key ); ?>" name="efp_settings[<?php echo esc_attr( $col_key ); ?>]" value="<?php echo esc_attr( $cur_col ); ?>" placeholder="Auto (ej. #0f172a)" style="flex:1;" />
+										<input type="color" value="<?php echo esc_attr( '' !== $cur_col ? $cur_col : '#0f172a' ); ?>" onchange="document.getElementById('<?php echo esc_js( $col_key ); ?>').value=this.value;" style="width:40px;height:34px;padding:2px;cursor:pointer;" />
+									</div>
+								</div>
+								<div class="efp-field">
+									<label for="<?php echo esc_attr( $sz_key ); ?>"><?php esc_html_e( 'Tamaño de fuente (px)', 'eventflow-pro' ); ?></label>
+									<input type="number" min="10" max="42" id="<?php echo esc_attr( $sz_key ); ?>" name="efp_settings[<?php echo esc_attr( $sz_key ); ?>]" value="<?php echo esc_attr( (string) $cur_sz ); ?>" />
+								</div>
+								<div class="efp-field">
+									<label for="<?php echo esc_attr( $wt_key ); ?>"><?php esc_html_e( 'Grosor (font-weight)', 'eventflow-pro' ); ?></label>
+									<select id="<?php echo esc_attr( $wt_key ); ?>" name="efp_settings[<?php echo esc_attr( $wt_key ); ?>]">
+										<?php foreach ( $weights as $wv => $wl ) : ?>
+											<option value="<?php echo esc_attr( $wv ); ?>" <?php selected( $cur_wt, $wv ); ?>><?php echo esc_html( $wl ); ?></option>
+										<?php endforeach; ?>
+									</select>
+								</div>
+							</div>
+						<?php endforeach; ?>
 					<?php elseif ( 'single_event' === $tab ) : ?>
 						<h2><?php esc_html_e( 'Configuración de Página de un Solo Evento (Single Event)', 'eventflow-pro' ); ?></h2>
 						<p class="description" style="margin-bottom:16px;"><?php esc_html_e( 'Personaliza el diseño, cabecera, barra lateral, compartir en redes sociales y comentarios en la vista individual de cada evento.', 'eventflow-pro' ); ?></p>
@@ -1086,19 +1153,30 @@ final class AdminManager {
 				$clean['show_category_icons']     = ! empty( $raw['show_category_icons'] );
 				$clean['hide_single_event_title']  = ! empty( $raw['hide_single_event_title'] );
 				$clean['enable_schema_jsonld']     = ! empty( $raw['enable_schema_jsonld'] );
-				$clean['list_card_bg_color']       = sanitize_hex_color( (string) ( $raw['list_card_bg_color'] ?? '#ffffff' ) ) ?: '#ffffff';
-				$clean['org_sponsor_logo_size']    = max( 36, min( 140, absint( $raw['org_sponsor_logo_size'] ?? 64 ) ) );
-				$clean['list_show_featured_image'] = ! empty( $raw['list_show_featured_image'] );
-				$clean['list_bg_use_event_color']  = ! empty( $raw['list_bg_use_event_color'] );
-				$clean['filter_show_search']       = ! empty( $raw['filter_show_search'] );
-				$clean['filter_show_category']     = ! empty( $raw['filter_show_category'] );
-				$clean['filter_show_location']     = ! empty( $raw['filter_show_location'] );
-				$clean['filter_show_organizer']    = ! empty( $raw['filter_show_organizer'] );
-				$clean['filter_show_price']        = ! empty( $raw['filter_show_price'] );
-				$clean['filter_show_time_scope']   = ! empty( $raw['filter_show_time_scope'] );
-				$clean['filter_show_orderby']      = ! empty( $raw['filter_show_orderby'] );
-				$clean['filter_show_color_pills']  = ! empty( $raw['filter_show_color_pills'] );
-				$clean['custom_css']               = wp_strip_all_tags( (string) ( $raw['custom_css'] ?? '' ) );
+				$clean['list_card_bg_color']        = sanitize_hex_color( (string) ( $raw['list_card_bg_color'] ?? '#ffffff' ) ) ?: '#ffffff';
+				$clean['org_sponsor_logo_size']     = max( 36, min( 140, absint( $raw['org_sponsor_logo_size'] ?? 64 ) ) );
+				$clean['list_show_featured_image']  = ! empty( $raw['list_show_featured_image'] );
+				$clean['list_apply_event_color_bg'] = ! empty( $raw['list_apply_event_color_bg'] );
+				$clean['default_reg_btn_text']      = sanitize_text_field( (string) ( $raw['default_reg_btn_text'] ?? 'REGISTRARSE AQUÍ' ) );
+				$clean['default_reg_shortcode']     = sanitize_text_field( (string) ( $raw['default_reg_shortcode'] ?? '' ) );
+				$clean['filter_show_search']        = ! empty( $raw['filter_show_search'] );
+				$clean['filter_show_category']      = ! empty( $raw['filter_show_category'] );
+				$clean['filter_show_location']      = ! empty( $raw['filter_show_location'] );
+				$clean['filter_show_organizer']     = ! empty( $raw['filter_show_organizer'] );
+				$clean['filter_show_price']         = ! empty( $raw['filter_show_price'] );
+				$clean['filter_show_time_scope']    = ! empty( $raw['filter_show_time_scope'] );
+				$clean['filter_show_orderby']       = ! empty( $raw['filter_show_orderby'] );
+				$clean['filter_show_color_pills']   = ! empty( $raw['filter_show_color_pills'] );
+				$clean['custom_css']                = wp_strip_all_tags( (string) ( $raw['custom_css'] ?? '' ) );
+			} elseif ( 'typography' === $tab ) {
+				$allowed_weights = array( '400', '500', '600', '700', '800' );
+				foreach ( array( 'filters', 'list_title', 'list_meta', 'btn', 'popup_title', 'popup_body' ) as $gk ) {
+					$col = trim( (string) ( $raw[ 'typo_' . $gk . '_color' ] ?? '' ) );
+					$clean[ 'typo_' . $gk . '_color' ]  = '' !== $col ? ( sanitize_hex_color( $col ) ?: '' ) : '';
+					$clean[ 'typo_' . $gk . '_size' ]   = max( 10, min( 42, absint( $raw[ 'typo_' . $gk . '_size' ] ?? 14 ) ) );
+					$wt                                 = (string) ( $raw[ 'typo_' . $gk . '_weight' ] ?? '400' );
+					$clean[ 'typo_' . $gk . '_weight' ] = in_array( $wt, $allowed_weights, true ) ? $wt : '400';
+				}
 			} elseif ( 'single_event' === $tab ) {
 				$clean['single_layout']               = in_array( (string) ( $raw['single_layout'] ?? 'two_columns' ), array( 'two_columns', 'modern_card', 'minimal' ), true ) ? (string) $raw['single_layout'] : 'two_columns';
 				$clean['single_max_width']            = max( 560, min( 1600, absint( $raw['single_max_width'] ?? 1040 ) ) );

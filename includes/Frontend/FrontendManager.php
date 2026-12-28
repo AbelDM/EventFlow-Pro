@@ -43,6 +43,12 @@ final class FrontendManager {
 
 		add_action( 'wp_ajax_efp_get_event_modal', array( $this, 'ajax_get_event_modal' ) );
 		add_action( 'wp_ajax_nopriv_efp_get_event_modal', array( $this, 'ajax_get_event_modal' ) );
+
+		add_action( 'wp_ajax_efp_get_registration_form', array( $this, 'ajax_get_registration_form' ) );
+		add_action( 'wp_ajax_nopriv_efp_get_registration_form', array( $this, 'ajax_get_registration_form' ) );
+
+		add_action( 'wp_ajax_efp_submit_event_registration', array( $this, 'ajax_submit_event_registration' ) );
+		add_action( 'wp_ajax_nopriv_efp_submit_event_registration', array( $this, 'ajax_submit_event_registration' ) );
 	}
 
 	/**
@@ -149,13 +155,31 @@ final class FrontendManager {
 
 		$settings   = $this->plugin->options()->all();
 		$logo_size  = max( 36, min( 140, absint( $settings['org_sponsor_logo_size'] ?? 64 ) ) );
+		$typo_vars  = '';
+		foreach ( array( 'filters', 'list_title', 'list_meta', 'btn', 'popup_title', 'popup_body' ) as $gk ) {
+			$css_k = str_replace( '_', '-', $gk );
+			$col   = trim( (string) ( $settings[ 'typo_' . $gk . '_color' ] ?? '' ) );
+			$sz    = absint( $settings[ 'typo_' . $gk . '_size' ] ?? 0 );
+			$wt    = preg_replace( '/[^0-9]/', '', (string) ( $settings[ 'typo_' . $gk . '_weight' ] ?? '' ) );
+			if ( '' !== $col ) {
+				$typo_vars .= '--efp-typo-' . $css_k . '-color:' . esc_attr( $col ) . ';';
+			}
+			if ( $sz > 0 ) {
+				$typo_vars .= '--efp-typo-' . $css_k . '-size:' . $sz . 'px;';
+			}
+			if ( '' !== $wt ) {
+				$typo_vars .= '--efp-typo-' . $css_k . '-weight:' . $wt . ';';
+			}
+		}
+
 		$inline_css = sprintf(
-			':root{--efp-primary:%1$s;--efp-secondary:%2$s;--efp-grad-start:%3$s;--efp-grad-end:%4$s;--efp-brand-logo-size:%5$dpx;}%6$s',
+			':root{--efp-primary:%1$s;--efp-secondary:%2$s;--efp-grad-start:%3$s;--efp-grad-end:%4$s;--efp-brand-logo-size:%5$dpx;%6$s}%7$s',
 			esc_attr( (string) $settings['primary_color'] ),
 			esc_attr( (string) $settings['secondary_color'] ),
 			esc_attr( (string) $settings['accent_gradient_start'] ),
 			esc_attr( (string) $settings['accent_gradient_end'] ),
 			$logo_size,
+			$typo_vars,
 			(string) $settings['custom_css']
 		);
 		wp_add_inline_style( 'efp-frontend', $inline_css );
@@ -544,7 +568,7 @@ final class FrontendManager {
 
 		$event     = EventQuery::hydrate( $post );
 		$inst      = $event['instance'];
-		$date_line = (string) ( $inst['start_date_dmy'] ?? $inst['start_date'] ) . ' ' . (string) $inst['start_time'];
+		$date_line = (string) ( $inst['formatted_range'] ?? \EventFlowPro\Core\Recurrence::format_event_range( $inst ) );
 		$fin_badge = ! empty( $event['is_finished'] )
 			? '<span class="efp-pill-badge efp-pill-finished" style="margin-bottom:6px;display:inline-block;">' . esc_html( Translator::t( 'status_finished', 'FINALIZADO', $lang ) ) . '</span>'
 			: '';
@@ -556,6 +580,136 @@ final class FrontendManager {
 			. '</div><div class="efp-eventcard-inner">' . CardRenderer::render_card_body( $event, $lang ) . '</div>';
 
 		wp_send_json_success( array( 'html' => $html ) );
+	}
+
+	/**
+	 * AJAX endpoint to render the event registration modal (Boletin WP / custom shortcode or built-in form).
+	 */
+	public function ajax_get_registration_form(): void {
+		check_ajax_referer( 'efp_front_nonce', 'nonce' );
+
+		$event_id = isset( $_POST['event_id'] ) ? absint( $_POST['event_id'] ) : 0;
+		$post     = get_post( $event_id );
+		if ( ! $post || PostTypes::CPT !== $post->post_type || 'publish' !== $post->post_status ) {
+			wp_send_json_error( array( 'message' => __( 'Evento no encontrado.', 'eventflow-pro' ) ), 404 );
+		}
+
+		$event      = EventQuery::hydrate( $post );
+		$opts       = $this->plugin->options();
+		$shortcode  = '' !== (string) $event['reg_shortcode']
+			? (string) $event['reg_shortcode']
+			: trim( (string) $opts->get( 'default_reg_shortcode', '' ) );
+		$btn_text   = '' !== (string) $event['reg_btn_text']
+			? (string) $event['reg_btn_text']
+			: ( (string) $opts->get( 'default_reg_btn_text', 'REGISTRARSE AQUÍ' ) ?: 'REGISTRARSE AQUÍ' );
+		$capacity   = (int) ( $event['reg_capacity'] ?? 0 );
+		$range_str  = (string) ( $event['instance']['formatted_range'] ?? '' );
+
+		ob_start();
+		?>
+		<div class="efp-modal-header" style="--efp-event-color:<?php echo esc_attr( (string) $event['color'] ); ?>;">
+			<h2><?php echo esc_html( (string) $event['title'] ); ?></h2>
+			<p><?php echo esc_html( $range_str ); ?></p>
+		</div>
+		<div class="efp-eventcard-inner efp-reg-modal-body">
+			<?php if ( '' !== $shortcode ) : ?>
+				<div class="efp-reg-shortcode-wrap">
+					<?php echo do_shortcode( $shortcode ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				</div>
+			<?php else : ?>
+				<?php
+				$remaining_txt = '';
+				if ( $capacity > 0 ) {
+					global $wpdb;
+					$r_table = \EventFlowPro\Core\Schema::table( 'rsvps' );
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+					$used      = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(party_size),0) FROM `{$r_table}` WHERE event_id = %d AND rsvp_status = 'yes'", $event_id ) );
+					$remaining = max( 0, $capacity - $used );
+					$remaining_txt = sprintf(
+						/* translators: 1: remaining seats, 2: total capacity */
+						__( 'Cupos disponibles: %1$d de %2$d', 'eventflow-pro' ),
+						$remaining,
+						$capacity
+					);
+				}
+				?>
+				<form class="efp-ajax-form efp-reg-form" data-efp-action="efp_submit_event_registration">
+					<input type="hidden" name="event_id" value="<?php echo esc_attr( (string) $event_id ); ?>" />
+					<?php if ( '' !== $remaining_txt ) : ?>
+						<p class="efp-reg-capacity-pill"><strong><?php echo esc_html( $remaining_txt ); ?></strong></p>
+					<?php endif; ?>
+					<div class="efp-form-row">
+						<label><?php esc_html_e( 'Nombre completo *', 'eventflow-pro' ); ?></label>
+						<input type="text" name="attendee_name" required placeholder="<?php esc_attr_e( 'Tu nombre y apellidos', 'eventflow-pro' ); ?>" />
+					</div>
+					<div class="efp-form-row">
+						<label><?php esc_html_e( 'Correo electrónico *', 'eventflow-pro' ); ?></label>
+						<input type="email" name="attendee_email" required placeholder="tu@correo.com" />
+					</div>
+					<div class="efp-form-row">
+						<label><?php esc_html_e( 'Teléfono / WhatsApp', 'eventflow-pro' ); ?></label>
+						<input type="tel" name="attendee_phone" placeholder="+51 999 999 999" />
+					</div>
+					<div class="efp-form-row">
+						<label><?php esc_html_e( 'Número de cupos', 'eventflow-pro' ); ?></label>
+						<input type="number" name="party_size" min="1" max="10" value="1" />
+					</div>
+					<button type="submit" class="efp-btn efp-btn-primary" style="width:100%;margin-top:8px;">
+						<?php echo esc_html( $btn_text ); ?>
+					</button>
+					<div class="efp-form-feedback" hidden></div>
+				</form>
+			<?php endif; ?>
+		</div>
+		<?php
+		wp_send_json_success( array( 'html' => (string) ob_get_clean() ) );
+	}
+
+	/**
+	 * AJAX handler for built-in Event Registration form with capacity control.
+	 */
+	public function ajax_submit_event_registration(): void {
+		check_ajax_referer( 'efp_front_nonce', 'nonce' );
+
+		$event_id = isset( $_POST['event_id'] ) ? absint( $_POST['event_id'] ) : 0;
+		$name     = isset( $_POST['attendee_name'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['attendee_name'] ) ) : '';
+		$email    = isset( $_POST['attendee_email'] ) ? sanitize_email( wp_unslash( (string) $_POST['attendee_email'] ) ) : '';
+		$phone    = isset( $_POST['attendee_phone'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['attendee_phone'] ) ) : '';
+		$party    = max( 1, min( 10, absint( $_POST['party_size'] ?? 1 ) ) );
+
+		if ( $event_id <= 0 || '' === $name || ! is_email( $email ) ) {
+			wp_send_json_error( array( 'message' => __( 'Por favor completa tu nombre y un correo electrónico válido.', 'eventflow-pro' ) ), 400 );
+		}
+
+		global $wpdb;
+		$r_table  = \EventFlowPro\Core\Schema::table( 'rsvps' );
+		$capacity = absint( get_post_meta( $event_id, '_efp_reg_capacity', true ) );
+
+		if ( $capacity > 0 ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$used = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(party_size),0) FROM `{$r_table}` WHERE event_id = %d AND rsvp_status = 'yes'", $event_id ) );
+			if ( ( $used + $party ) > $capacity ) {
+				wp_send_json_error( array( 'message' => __( 'Lo sentimos, no quedan suficientes cupos disponibles para este evento.', 'eventflow-pro' ) ), 409 );
+			}
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$wpdb->insert(
+			$r_table,
+			array(
+				'event_id'       => $event_id,
+				'user_id'        => get_current_user_id(),
+				'attendee_name'  => $name,
+				'attendee_email' => $email,
+				'rsvp_status'    => 'yes',
+				'party_size'     => $party,
+				'notes'          => '' !== $phone ? 'Tel: ' . $phone : '',
+				'created_at'     => current_time( 'mysql', true ),
+			),
+			array( '%d', '%d', '%s', '%s', '%s', '%d', '%s', '%s' )
+		);
+
+		wp_send_json_success( array( 'message' => __( '¡Inscripción registrada con éxito! Te esperamos en el evento.', 'eventflow-pro' ) ) );
 	}
 
 	/**

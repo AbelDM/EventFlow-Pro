@@ -72,7 +72,9 @@ final class FiltersPlusModule extends AbstractModule {
 			<div class="efp-filters-toprow">
 				<?php if ( $show_srch ) : ?>
 					<div class="efp-filter-search-wrap">
-						<span class="efp-search-icon" aria-hidden="true">&#128269;</span>
+						<span class="efp-search-icon" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+						</span>
 						<input type="search"
 							class="efp-filter-search"
 							data-efp-filter="search"

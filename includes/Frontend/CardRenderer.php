@@ -58,6 +58,7 @@ final class CardRenderer {
 	public static function render_card_body( array $event, string $lang = 'L1' ): string {
 		$designer = self::get_designer_layout();
 		ob_start();
+		self::render_registration_cta( $event, $lang );
 		foreach ( $designer['eventcard'] as $block ) {
 			if ( empty( $block['enabled'] ) ) {
 				continue;
@@ -68,7 +69,42 @@ final class CardRenderer {
 	}
 
 	/**
+	 * Render prominent Registration CTA button (Boletin WP / custom shortcode modal or external link).
+	 */
+	private static function render_registration_cta( array $event, string $lang ): void {
+		if ( empty( $event['reg_enabled'] ) || ! empty( $event['is_finished'] ) ) {
+			return;
+		}
+		$opts     = Plugin::instance()->options();
+		$btn_text = ! empty( $event['reg_btn_text'] )
+			? (string) $event['reg_btn_text']
+			: ( (string) $opts->get( 'default_reg_btn_text', 'REGISTRARSE AQUÍ' ) ?: 'REGISTRARSE AQUÍ' );
+		$mode     = (string) ( $event['reg_mode'] ?? 'form_modal' );
+		$ext_url  = (string) ( $event['reg_external_url'] ?? '' );
+
+		echo '<div class="efp-card-block efp-card-reg-cta">';
+		if ( 'external_link' === $mode && '' !== $ext_url ) {
+			printf(
+				'<a href="%1$s" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-primary efp-reg-cta-btn">%2$s %3$s</a>',
+				esc_url( $ext_url ),
+				self::svg_icon( 'check' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				esc_html( $btn_text )
+			);
+		} else {
+			printf(
+				'<button type="button" class="efp-btn efp-btn-primary efp-reg-cta-btn" data-efp-open-reg="%1$d" data-event-title="%2$s">%3$s %4$s</button>',
+				(int) $event['id'],
+				esc_attr( (string) $event['title'] ),
+				self::svg_icon( 'check' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				esc_html( $btn_text )
+			);
+		}
+		echo '</div>';
+	}
+
+	/**
 	 * Retrieve saved EventTop/EventCard designer layout merged with any newly added default blocks.
+	 * Ensures thumbnail is always before date_badge and organizer logos do not appear in list view.
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>
 	 */
@@ -76,32 +112,60 @@ final class CardRenderer {
 		$stored   = get_option( Options::DESIGNER_OPTION, array() );
 		$defaults = Options::default_designer();
 
-		$merge_zone = static function ( array $saved_blocks, array $default_blocks ): array {
+		$merge_zone = static function ( array $saved_blocks, array $default_blocks, bool $is_eventtop = false ): array {
 			if ( empty( $saved_blocks ) ) {
 				return $default_blocks;
 			}
 			$existing_ids = array();
+			$filtered     = array();
 			foreach ( $saved_blocks as $b ) {
-				if ( ! empty( $b['id'] ) ) {
-					$existing_ids[ (string) $b['id'] ] = true;
+				$id = (string) ( $b['id'] ?? '' );
+				if ( '' === $id ) {
+					continue;
 				}
+				// Never show organizer logos in the event list (EventTop).
+				if ( $is_eventtop && 'organizer_meta' === $id ) {
+					continue;
+				}
+				$existing_ids[ $id ] = true;
+				$filtered[]          = $b;
 			}
 			foreach ( $default_blocks as $def ) {
 				$id = (string) ( $def['id'] ?? '' );
 				if ( '' !== $id && ! isset( $existing_ids[ $id ] ) ) {
 					if ( 'event_thumb' === $id ) {
-						array_splice( $saved_blocks, 1, 0, array( $def ) );
+						array_unshift( $filtered, $def );
 					} else {
-						$saved_blocks[] = $def;
+						$filtered[] = $def;
 					}
 				}
 			}
-			return $saved_blocks;
+
+			// Always ensure event_thumb comes BEFORE date_badge in EventTop.
+			if ( $is_eventtop ) {
+				$thumb_idx = null;
+				$date_idx  = null;
+				foreach ( $filtered as $i => $b ) {
+					if ( 'event_thumb' === ( $b['id'] ?? '' ) ) {
+						$thumb_idx = $i;
+					} elseif ( 'date_badge' === ( $b['id'] ?? '' ) ) {
+						$date_idx = $i;
+					}
+				}
+				if ( null !== $thumb_idx && null !== $date_idx && $thumb_idx > $date_idx ) {
+					$thumb_block = $filtered[ $thumb_idx ];
+					unset( $filtered[ $thumb_idx ] );
+					$filtered = array_values( $filtered );
+					array_splice( $filtered, $date_idx, 0, array( $thumb_block ) );
+				}
+			}
+
+			return $filtered;
 		};
 
 		return array(
-			'eventtop'  => $merge_zone( ! empty( $stored['eventtop'] ) && is_array( $stored['eventtop'] ) ? $stored['eventtop'] : array(), $defaults['eventtop'] ),
-			'eventcard' => $merge_zone( ! empty( $stored['eventcard'] ) && is_array( $stored['eventcard'] ) ? $stored['eventcard'] : array(), $defaults['eventcard'] ),
+			'eventtop'  => $merge_zone( ! empty( $stored['eventtop'] ) && is_array( $stored['eventtop'] ) ? $stored['eventtop'] : array(), $defaults['eventtop'], true ),
+			'eventcard' => $merge_zone( ! empty( $stored['eventcard'] ) && is_array( $stored['eventcard'] ) ? $stored['eventcard'] : array(), $defaults['eventcard'], false ),
 		);
 	}
 
@@ -142,7 +206,8 @@ final class CardRenderer {
 			$href = (string) $event['external_url'];
 		}
 
-		$use_ev_bg  = (bool) $opts->get( 'list_bg_use_event_color', false );
+		// Apply each event's distinctive color to its list card background by default.
+		$use_ev_bg  = (bool) $opts->get( 'list_apply_event_color_bg', true );
 		$card_bg    = $use_ev_bg ? $color : (string) $opts->get( 'list_card_bg_color', '#ffffff' );
 		$is_dark_bg = self::is_dark_color( $card_bg );
 
@@ -215,16 +280,6 @@ final class CardRenderer {
 		$options = Plugin::instance()->options();
 
 		switch ( $block_id ) {
-			case 'date_badge':
-				?>
-				<div class="efp-date-badge">
-					<span class="efp-date-day"><?php echo esc_html( $day_num ); ?></span>
-					<span class="efp-date-mon"><?php echo esc_html( $mon_abbr ); ?></span>
-					<span class="efp-date-year"><?php echo esc_html( $year_num ); ?></span>
-				</div>
-				<?php
-				break;
-
 			case 'event_thumb':
 				$show_feat = (bool) $options->get( 'list_show_featured_image', true );
 				$thumb_url = ! empty( $event['custom_thumb'] )
@@ -237,6 +292,16 @@ final class CardRenderer {
 						esc_attr( (string) $event['title'] )
 					);
 				}
+				break;
+
+			case 'date_badge':
+				?>
+				<div class="efp-date-badge">
+					<span class="efp-date-day"><?php echo esc_html( $day_num ); ?></span>
+					<span class="efp-date-mon"><?php echo esc_html( $mon_abbr ); ?></span>
+					<span class="efp-date-year"><?php echo esc_html( $year_num ); ?></span>
+				</div>
+				<?php
 				break;
 
 			case 'title':
@@ -270,9 +335,11 @@ final class CardRenderer {
 				break;
 
 			case 'time_meta':
+				$start_t   = (string) ( $inst['start_time_ampm'] ?? $inst['start_time'] );
+				$end_t     = (string) ( $inst['end_time_ampm'] ?? $inst['end_time'] );
 				$time_text = 'all_day' === $inst['duration_mode']
 					? Translator::t( 'all_day', 'Todo el día', $lang )
-					: $inst['start_time'] . ' – ' . $inst['end_time'];
+					: $start_t . ' – ' . $end_t;
 				$dur_html  = ( $options->get( 'show_event_duration', true ) && ! empty( $event['duration_human'] ) )
 					? ' <span class="efp-duration-pill">' . esc_html( (string) $event['duration_human'] ) . '</span>'
 					: '';
@@ -307,15 +374,7 @@ final class CardRenderer {
 				break;
 
 			case 'organizer_meta':
-				if ( ! empty( $event['organizers'] ) ) {
-					echo '<div class="efp-top-meta efp-meta-org efp-top-logos">';
-					foreach ( array_slice( $event['organizers'], 0, 3 ) as $org ) {
-						if ( ! empty( $org['avatar'] ) ) {
-							echo '<img src="' . esc_url( (string) $org['avatar'] ) . '" alt="' . esc_attr( (string) $org['name'] ) . '" title="' . esc_attr( (string) $org['name'] ) . '" class="efp-top-mini-logo" loading="lazy" />';
-						}
-					}
-					echo '</div>';
-				}
+				// Organizer logos are intentionally hidden in the event list view and shown in EventCard/Popup.
 				break;
 		}
 	}
@@ -350,8 +409,7 @@ final class CardRenderer {
 			case 'datetime_tz':
 				$show_local = (bool) $options->get( 'show_local_timezone_btn', true );
 				$auto_local = (bool) $options->get( 'auto_local_timezone', true );
-				$start_dmy  = (string) ( $inst['start_date_dmy'] ?? $inst['start_date'] );
-				$end_dmy    = (string) ( $inst['end_date_dmy'] ?? $inst['end_date'] );
+				$range_str  = (string) ( $inst['formatted_range'] ?? \EventFlowPro\Core\Recurrence::format_event_range( $inst ) );
 				?>
 				<div class="efp-card-block efp-card-datetime">
 					<h4 class="efp-card-heading"><?php echo self::svg_icon( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php esc_html_e( 'Fecha y Hora', 'eventflow-pro' ); ?></h4>
@@ -359,9 +417,7 @@ final class CardRenderer {
 						<?php if ( ! empty( $event['is_finished'] ) ) : ?>
 							<span class="efp-pill-badge efp-pill-finished" style="margin-right:6px;"><?php echo esc_html( Translator::t( 'status_finished', 'FINALIZADO', $lang ) ); ?></span>
 						<?php endif; ?>
-						<strong><?php echo esc_html( $start_dmy . ' ' . $inst['start_time'] ); ?></strong>
-						&rarr;
-						<strong><?php echo esc_html( $end_dmy . ' ' . $inst['end_time'] ); ?></strong>
+						<strong><?php echo esc_html( $range_str ); ?></strong>
 						<span class="efp-tz-tag"><?php echo esc_html( (string) $inst['timezone'] ); ?></span>
 						<?php if ( $options->get( 'show_event_duration', true ) && ! empty( $event['duration_human'] ) ) : ?>
 							<span class="efp-duration-pill"><?php echo esc_html( (string) $event['duration_human'] ); ?></span>
@@ -411,7 +467,18 @@ final class CardRenderer {
 
 			case 'location_map':
 				if ( ! empty( $event['location'] ) ) {
-					$loc = $event['location'];
+					$loc      = $event['location'];
+					$has_geo  = '' !== (string) $loc['lat'] && '' !== (string) $loc['lng'];
+					$dest_q   = $has_geo
+						? rawurlencode( (string) $loc['lat'] . ',' . (string) $loc['lng'] )
+						: rawurlencode( trim( (string) $loc['name'] . ' ' . (string) $loc['address'] ) );
+					$waze_url = $has_geo
+						? 'https://waze.com/ul?ll=' . rawurlencode( (string) $loc['lat'] . ',' . (string) $loc['lng'] ) . '&navigate=yes'
+						: 'https://waze.com/ul?q=' . $dest_q . '&navigate=yes';
+					$osm_dir  = $has_geo
+						? 'https://www.openstreetmap.org/directions?to=' . rawurlencode( (string) $loc['lat'] . ',' . (string) $loc['lng'] )
+						: 'https://www.openstreetmap.org/search?query=' . $dest_q;
+
 					echo '<div class="efp-card-block efp-card-location">';
 					echo '<h4 class="efp-card-heading">' . self::svg_icon( 'pin' ) . ' ' . esc_html( Translator::t( 'location_heading', 'Ubicación', $lang ) ) . '</h4>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					echo '<p class="efp-loc-summary"><strong>' . esc_html( (string) $loc['name'] ) . '</strong>';
@@ -423,22 +490,45 @@ final class CardRenderer {
 						echo '<br><a href="tel:' . esc_attr( (string) $tel ) . '" class="efp-phone-link">' . esc_html( (string) $loc['phone'] ) . '</a>';
 					}
 					echo '</p>';
-					if ( '' !== $loc['lat'] && '' !== $loc['lng'] ) {
-						$osm_url = 'https://www.openstreetmap.org/?mlat=' . rawurlencode( (string) $loc['lat'] ) . '&mlon=' . rawurlencode( (string) $loc['lng'] ) . '#map=16/' . rawurlencode( (string) $loc['lat'] ) . '/' . rawurlencode( (string) $loc['lng'] );
+					if ( $has_geo ) {
 						printf(
-							'<div class="efp-mini-map" data-lat="%1$s" data-lng="%2$s" data-title="%3$s"></div>'
-							. '<div class="efp-map-actions">'
-							. '<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm efp-expand-map-btn" data-efp-expand-map data-lat="%1$s" data-lng="%2$s" data-title="%3$s">%4$s</button>'
-							. '<a href="%5$s" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-outline efp-btn-sm">%6$s</a>'
-							. '</div>',
+							'<div class="efp-mini-map" data-lat="%1$s" data-lng="%2$s" data-title="%3$s"></div>',
+							esc_attr( (string) $loc['lat'] ),
+							esc_attr( (string) $loc['lng'] ),
+							esc_attr( (string) $loc['name'] )
+						);
+					}
+					echo '<div class="efp-map-actions">';
+					if ( $has_geo ) {
+						printf(
+							'<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm efp-expand-map-btn" data-efp-expand-map data-lat="%1$s" data-lng="%2$s" data-title="%3$s">%4$s</button>',
 							esc_attr( (string) $loc['lat'] ),
 							esc_attr( (string) $loc['lng'] ),
 							esc_attr( (string) $loc['name'] ),
-							esc_html__( 'Ampliar mapa', 'eventflow-pro' ),
-							esc_url( $osm_url ),
-							esc_html__( 'Ver en OpenStreetMap', 'eventflow-pro' )
+							esc_html__( 'Ampliar mapa', 'eventflow-pro' )
 						);
 					}
+					if ( '' !== $dest_q ) {
+						$gm_base = 'https://www.google.com/maps/dir/?api=1&destination=' . $dest_q;
+						?>
+						<details class="efp-directions-box">
+							<summary class="efp-btn efp-btn-primary efp-btn-sm efp-directions-trigger">
+								<?php echo self::svg_icon( 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+								<?php esc_html_e( 'Obtener direcciones', 'eventflow-pro' ); ?>
+							</summary>
+							<div class="efp-directions-modes">
+								<a href="<?php echo esc_url( $gm_base ); ?>" target="_blank" rel="noopener noreferrer" class="efp-dir-mode">&#129517; <?php esc_html_e( 'Mejor ruta', 'eventflow-pro' ); ?></a>
+								<a href="<?php echo esc_url( $gm_base . '&travelmode=driving' ); ?>" target="_blank" rel="noopener noreferrer" class="efp-dir-mode">&#128663; <?php esc_html_e( 'En auto', 'eventflow-pro' ); ?></a>
+								<a href="<?php echo esc_url( $gm_base . '&travelmode=transit' ); ?>" target="_blank" rel="noopener noreferrer" class="efp-dir-mode">&#128652; <?php esc_html_e( 'Transporte público', 'eventflow-pro' ); ?></a>
+								<a href="<?php echo esc_url( $gm_base . '&travelmode=walking' ); ?>" target="_blank" rel="noopener noreferrer" class="efp-dir-mode">&#128694; <?php esc_html_e( 'Caminando', 'eventflow-pro' ); ?></a>
+								<a href="<?php echo esc_url( $gm_base . '&travelmode=bicycling' ); ?>" target="_blank" rel="noopener noreferrer" class="efp-dir-mode">&#128690; <?php esc_html_e( 'En bicicleta', 'eventflow-pro' ); ?></a>
+								<a href="<?php echo esc_url( $waze_url ); ?>" target="_blank" rel="noopener noreferrer" class="efp-dir-mode">&#128664; <?php esc_html_e( 'Abrir en Waze', 'eventflow-pro' ); ?></a>
+								<a href="<?php echo esc_url( $osm_dir ); ?>" target="_blank" rel="noopener noreferrer" class="efp-dir-mode">&#127758; <?php esc_html_e( 'Ruta OpenStreetMap', 'eventflow-pro' ); ?></a>
+							</div>
+						</details>
+						<?php
+					}
+					echo '</div>';
 					echo '</div>';
 				}
 				break;

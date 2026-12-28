@@ -108,12 +108,19 @@ final class EventQuery {
 				'type'    => 'NUMERIC',
 			);
 		} elseif ( ! empty( $args['past_only'] ) ) {
-			// Past events = strictly from the previous month backwards (e.g. in December -> November and earlier).
-			$first_of_this_month = gmmktime( 0, 0, 0, (int) wp_date( 'n' ), 1, (int) wp_date( 'Y' ) );
+			// Past events = strictly from the previous month backwards in site timezone (e.g. in December -> November and earlier only).
+			$site_tz             = wp_timezone();
+			$first_of_this_month = ( new \DateTimeImmutable( 'first day of this month 00:00:00', $site_tz ) )->getTimestamp();
+			$meta_query[]        = array(
+				'key'     => '_efp_start_ts',
+				'value'   => array( 1, $first_of_this_month - 1 ),
+				'compare' => 'BETWEEN',
+				'type'    => 'NUMERIC',
+			);
 			$meta_query[]        = array(
 				'key'     => '_efp_end_ts',
-				'value'   => $first_of_this_month,
-				'compare' => '<',
+				'value'   => array( 1, $first_of_this_month - 1 ),
+				'compare' => 'BETWEEN',
 				'type'    => 'NUMERIC',
 			);
 		}
@@ -386,6 +393,22 @@ final class EventQuery {
 		if ( empty( $primary['end_date_dmy'] ) ) {
 			$primary['end_date_dmy'] = Recurrence::format_dmy( $end_ts_val, (string) $primary['timezone'], false );
 		}
+		if ( empty( $primary['start_time_ampm'] ) ) {
+			$primary['start_time_ampm'] = Recurrence::format_time_ampm( $start_ts_val, (string) $primary['timezone'] );
+		}
+		if ( empty( $primary['end_time_ampm'] ) ) {
+			$primary['end_time_ampm'] = Recurrence::format_time_ampm( $end_ts_val, (string) $primary['timezone'] );
+		}
+		if ( empty( $primary['formatted_range'] ) ) {
+			$primary['formatted_range'] = Recurrence::format_event_range( $primary );
+		}
+
+		$reg_enabled = (bool) get_post_meta( $id, '_efp_reg_enabled', true );
+		$reg_mode    = (string) get_post_meta( $id, '_efp_reg_mode', true ) ?: 'form_modal';
+		$reg_btn     = trim( (string) get_post_meta( $id, '_efp_reg_btn_text', true ) );
+		$reg_sc      = trim( (string) get_post_meta( $id, '_efp_reg_shortcode', true ) );
+		$reg_url     = trim( (string) get_post_meta( $id, '_efp_reg_external_url', true ) );
+		$reg_cap     = absint( get_post_meta( $id, '_efp_reg_capacity', true ) );
 
 		return array(
 			'id'                  => $id,
@@ -415,6 +438,12 @@ final class EventQuery {
 			'virtual_url'         => (string) get_post_meta( $id, '_efp_virtual_url', true ),
 			'virtual_passcode'    => (string) get_post_meta( $id, '_efp_virtual_passcode', true ),
 			'virtual_access'      => (string) get_post_meta( $id, '_efp_virtual_access', true ) ?: 'public',
+			'reg_enabled'         => $reg_enabled,
+			'reg_mode'            => $reg_mode,
+			'reg_btn_text'        => $reg_btn,
+			'reg_shortcode'       => $reg_sc,
+			'reg_external_url'    => $reg_url,
+			'reg_capacity'        => $reg_cap,
 			'highlights'          => is_array( $highlights ) ? $highlights : array(),
 			'health_notes'        => (string) get_post_meta( $id, '_efp_health_notes', true ),
 			'faqs'                => is_array( $faqs ) ? $faqs : array(),
