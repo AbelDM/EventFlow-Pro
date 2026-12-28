@@ -341,49 +341,51 @@ final class FrontendManager {
 			data-efp-calendar
 			data-config="<?php echo esc_attr( (string) wp_json_encode( $ctx ) ); ?>">
 
-			<!-- Top Navigation Bar: Month Jumper & View Switcher -->
-			<div class="efp-cal-header">
-				<div class="efp-month-nav">
-					<button type="button" class="efp-nav-btn" data-efp-prev aria-label="<?php esc_attr_e( 'Mes anterior', 'eventflow-pro' ); ?>">&lsaquo;</button>
-					<div class="efp-month-jumper">
-						<select class="efp-jumper-month" aria-label="<?php echo esc_attr( Translator::t( 'month_jumper_label', 'Ir al mes', $lang ) ); ?>">
-							<?php for ( $m = 1; $m <= 12; $m++ ) : ?>
-								<option value="<?php echo esc_attr( (string) $m ); ?>" <?php selected( $current_month, $m ); ?>>
-									<?php echo esc_html( date_i18n( 'F', gmmktime( 0, 0, 0, $m, 1, $current_year ) ) ); ?>
-								</option>
-							<?php endfor; ?>
-						</select>
-						<select class="efp-jumper-year" aria-label="<?php esc_attr_e( 'Año', 'eventflow-pro' ); ?>">
-							<?php for ( $y = $current_year - 2; $y <= $current_year + 3; $y++ ) : ?>
-								<option value="<?php echo esc_attr( (string) $y ); ?>" <?php selected( $current_year, $y ); ?>><?php echo esc_html( (string) $y ); ?></option>
-							<?php endfor; ?>
-						</select>
-					</div>
-					<button type="button" class="efp-nav-btn" data-efp-next aria-label="<?php esc_attr_e( 'Mes siguiente', 'eventflow-pro' ); ?>">&rsaquo;</button>
-					<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm" data-efp-today><?php echo esc_html( Translator::t( 'today', 'Hoy', $lang ) ); ?></button>
-					<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm efp-past-toggle-btn <?php echo $is_past ? 'is-active' : ''; ?>" data-efp-toggle-past>
-						&#128337; <?php echo esc_html( Translator::t( 'view_past_events', 'Ver eventos pasados', $lang ) ); ?>
-					</button>
-				</div>
-
-				<div class="efp-view-switcher">
-					<?php
-					$available_views = $this->get_available_views();
-					foreach ( $available_views as $v_slug => $v_label ) :
-						?>
-						<button type="button" class="efp-view-btn <?php echo $v_slug === $view ? 'is-active' : ''; ?>" data-efp-view="<?php echo esc_attr( $v_slug ); ?>">
-							<?php echo esc_html( $v_label ); ?>
+			<?php if ( ! $is_now ) : ?>
+				<!-- Top Navigation Bar: Month Jumper & View Switcher -->
+				<div class="efp-cal-header">
+					<div class="efp-month-nav">
+						<button type="button" class="efp-nav-btn" data-efp-prev aria-label="<?php esc_attr_e( 'Mes anterior', 'eventflow-pro' ); ?>">&lsaquo;</button>
+						<div class="efp-month-jumper">
+							<select class="efp-jumper-month" aria-label="<?php echo esc_attr( Translator::t( 'month_jumper_label', 'Ir al mes', $lang ) ); ?>">
+								<?php for ( $m = 1; $m <= 12; $m++ ) : ?>
+									<option value="<?php echo esc_attr( (string) $m ); ?>" <?php selected( $current_month, $m ); ?>>
+										<?php echo esc_html( date_i18n( 'F', gmmktime( 0, 0, 0, $m, 1, $current_year ) ) ); ?>
+									</option>
+								<?php endfor; ?>
+							</select>
+							<select class="efp-jumper-year" aria-label="<?php esc_attr_e( 'Año', 'eventflow-pro' ); ?>">
+								<?php for ( $y = $current_year - 2; $y <= $current_year + 3; $y++ ) : ?>
+									<option value="<?php echo esc_attr( (string) $y ); ?>" <?php selected( $current_year, $y ); ?>><?php echo esc_html( (string) $y ); ?></option>
+								<?php endfor; ?>
+							</select>
+						</div>
+						<button type="button" class="efp-nav-btn" data-efp-next aria-label="<?php esc_attr_e( 'Mes siguiente', 'eventflow-pro' ); ?>">&rsaquo;</button>
+						<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm" data-efp-today><?php echo esc_html( Translator::t( 'today', 'Hoy', $lang ) ); ?></button>
+						<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm efp-past-toggle-btn <?php echo $is_past ? 'is-active' : ''; ?>" data-efp-toggle-past>
+							&#128337; <?php echo esc_html( Translator::t( 'view_past_events', 'Ver eventos pasados', $lang ) ); ?>
 						</button>
-					<?php endforeach; ?>
-				</div>
-			</div>
+					</div>
 
-			<?php
-			// Filters Plus bar (hooked by FiltersPlusModule when enabled).
-			if ( 'yes' === $atts['filters'] ) {
-				do_action( 'efp_render_filters_bar', $ctx );
-			}
-			?>
+					<div class="efp-view-switcher">
+						<?php
+						$available_views = $this->get_available_views();
+						foreach ( $available_views as $v_slug => $v_label ) :
+							?>
+							<button type="button" class="efp-view-btn <?php echo $v_slug === $view ? 'is-active' : ''; ?>" data-efp-view="<?php echo esc_attr( $v_slug ); ?>">
+								<?php echo esc_html( $v_label ); ?>
+							</button>
+						<?php endforeach; ?>
+					</div>
+				</div>
+
+				<?php
+				// Filters Plus bar (hooked by FiltersPlusModule when enabled).
+				if ( 'yes' === $atts['filters'] ) {
+					do_action( 'efp_render_filters_bar', $ctx );
+				}
+				?>
+			<?php endif; ?>
 
 			<!-- Dynamic Calendar Body -->
 			<div class="efp-cal-body" data-efp-body>
@@ -449,6 +451,10 @@ final class FrontendManager {
 	 * @param array<string, mixed>            $ctx    Calendar context.
 	 */
 	public function render_view_html( string $view, array $events, array $ctx ): string {
+		if ( 'yes' === (string) ( $ctx['happening_now'] ?? 'no' ) ) {
+			return $this->render_live_now_calendar( $events, $ctx );
+		}
+
 		$custom = apply_filters( 'efp_render_calendar_view', '', $view, $events, $ctx );
 		if ( '' !== $custom ) {
 			return (string) $custom;
@@ -466,6 +472,98 @@ final class FrontendManager {
 		$html .= '</div>';
 
 		return $html;
+	}
+
+	/**
+	 * Render EventON-style Live Now Calendar view with active events and "Próximo evento en <contador>".
+	 *
+	 * @param array<int, array<string, mixed>> $live_events Currently happening events.
+	 * @param array<string, mixed>             $ctx         Calendar context.
+	 */
+	private function render_live_now_calendar( array $live_events, array $ctx ): string {
+		$lang       = (string) ( $ctx['lang'] ?? 'L1' );
+		$next_event = EventQuery::query_next_upcoming( $ctx );
+		$now_str    = \EventFlowPro\Core\Recurrence::format_dmy( time(), wp_timezone_string(), true );
+
+		ob_start();
+		?>
+		<div class="efp-livenow-wrap">
+			<div class="efp-livenow-banner">
+				<div class="efp-livenow-status">
+					<span class="efp-live-pulse" aria-hidden="true"></span>
+					<span class="efp-livenow-badge-text"><?php echo esc_html( Translator::t( 'happening_now', 'SUCEDIENDO AHORA', $lang ) ); ?></span>
+				</div>
+				<span class="efp-livenow-clock"><?php echo esc_html( $now_str ); ?></span>
+			</div>
+
+			<div class="efp-livenow-current">
+				<?php if ( ! empty( $live_events ) ) : ?>
+					<div class="efp-events-list">
+						<?php
+						foreach ( $live_events as $ev ) {
+							echo CardRenderer::render_item( $ev, $ctx ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						}
+						?>
+					</div>
+				<?php else : ?>
+					<div class="efp-livenow-empty">
+						<p><?php esc_html_e( 'No hay eventos sucediendo en este momento.', 'eventflow-pro' ); ?></p>
+					</div>
+				<?php endif; ?>
+			</div>
+
+			<?php if ( null !== $next_event ) : ?>
+				<?php
+				$n_inst  = $next_event['instance'];
+				$n_ts    = (int) $n_inst['start_ts'];
+				$n_range = (string) ( $n_inst['formatted_range'] ?? \EventFlowPro\Core\Recurrence::format_event_range( $n_inst ) );
+				$n_mode  = (string) ( $next_event['attendance_mode'] ?? 'in_person' );
+				$n_mlab  = match ( $n_mode ) {
+					'online' => Translator::t( 'virtual_event', 'Evento Virtual', $lang ),
+					'hybrid' => Translator::t( 'hybrid_event', 'Híbrido', $lang ),
+					default  => __( 'Presencial', 'eventflow-pro' ),
+				};
+				?>
+				<div class="efp-livenow-next-card efp-open-modal-trigger"
+					role="button"
+					tabindex="0"
+					data-event-id="<?php echo esc_attr( (string) $next_event['id'] ); ?>"
+					data-lang="<?php echo esc_attr( $lang ); ?>"
+					style="--efp-event-color:<?php echo esc_attr( (string) $next_event['color'] ); ?>;">
+					<div class="efp-livenow-next-top">
+						<span class="efp-livenow-next-kicker"><?php esc_html_e( 'Próximo evento en', 'eventflow-pro' ); ?></span>
+						<div class="efp-livenow-next-timer" data-efp-countdown="<?php echo esc_attr( (string) $n_ts ); ?>">
+							<div class="efp-countdown-units">
+								<span><strong data-unit="d">00</strong><small><?php esc_html_e( 'días', 'eventflow-pro' ); ?></small></span>
+								<span><strong data-unit="h">00</strong><small><?php esc_html_e( 'hrs', 'eventflow-pro' ); ?></small></span>
+								<span><strong data-unit="m">00</strong><small><?php esc_html_e( 'min', 'eventflow-pro' ); ?></small></span>
+								<span><strong data-unit="s">00</strong><small><?php esc_html_e( 'seg', 'eventflow-pro' ); ?></small></span>
+							</div>
+						</div>
+					</div>
+					<div class="efp-livenow-next-body">
+						<?php if ( ! empty( $next_event['thumbnail'] ) ) : ?>
+							<div class="efp-livenow-next-thumb">
+								<img src="<?php echo esc_url( (string) $next_event['thumbnail'] ); ?>" alt="<?php echo esc_attr( (string) $next_event['title'] ); ?>" loading="lazy" />
+							</div>
+						<?php endif; ?>
+						<div class="efp-livenow-next-info">
+							<h4><?php echo esc_html( (string) $next_event['title'] ); ?></h4>
+							<div class="efp-livenow-next-meta">
+								<span class="efp-pill-badge efp-pill-mode efp-pill-mode-<?php echo esc_attr( $n_mode ); ?>"><?php echo esc_html( $n_mlab ); ?></span>
+								<span>&#128197; <?php echo esc_html( $n_range ); ?></span>
+								<?php if ( ! empty( $next_event['location']['name'] ) ) : ?>
+									<span>&#128205; <?php echo esc_html( (string) $next_event['location']['name'] ); ?></span>
+								<?php endif; ?>
+							</div>
+						</div>
+						<span class="efp-livenow-next-cta"><?php esc_html_e( 'Ver detalles', 'eventflow-pro' ); ?> &rsaquo;</span>
+					</div>
+				</div>
+			<?php endif; ?>
+		</div>
+		<?php
+		return (string) ob_get_clean();
 	}
 
 	/**
@@ -525,11 +623,16 @@ final class FrontendManager {
 		);
 
 		$ctx = array(
-			'view'        => $view,
-			'lang'        => $lang,
-			'month'       => $month > 0 ? $month : (int) wp_date( 'n' ),
-			'year'        => $year > 0 ? $year : (int) wp_date( 'Y' ),
-			'interaction' => $interaction,
+			'view'          => $view,
+			'lang'          => $lang,
+			'month'         => $month > 0 ? $month : (int) wp_date( 'n' ),
+			'year'          => $year > 0 ? $year : (int) wp_date( 'Y' ),
+			'category'      => $category,
+			'location'      => $location,
+			'organizer'     => $organizer,
+			'exclude_ids'   => $exclude_ids,
+			'happening_now' => $happening_now ? 'yes' : 'no',
+			'interaction'   => $interaction,
 		);
 
 		$append_mode = ! empty( $_POST['append'] ) && 'list' === $view;

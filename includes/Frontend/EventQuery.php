@@ -213,6 +213,75 @@ final class EventQuery {
 	}
 
 	/**
+	 * Fetch the single next upcoming event starting strictly after the current time.
+	 * Used by the EventON-style Live Now Calendar ("Próximo evento en <contador>").
+	 *
+	 * @param array<string, mixed> $args Optional taxonomy/exclusion filters.
+	 * @return array<string, mixed>|null
+	 */
+	public static function query_next_upcoming( array $args = array() ): ?array {
+		$tax_query = array();
+		if ( ! empty( $args['category'] ) ) {
+			$tax_query[] = array(
+				'taxonomy' => PostTypes::TAX_TYPE,
+				'field'    => 'slug',
+				'terms'    => array_map( 'sanitize_title', explode( ',', (string) $args['category'] ) ),
+			);
+		}
+		if ( ! empty( $args['location'] ) ) {
+			$tax_query[] = array(
+				'taxonomy' => PostTypes::TAX_LOCATION,
+				'field'    => 'slug',
+				'terms'    => array_map( 'sanitize_title', explode( ',', (string) $args['location'] ) ),
+			);
+		}
+		if ( ! empty( $args['organizer'] ) ) {
+			$tax_query[] = array(
+				'taxonomy' => PostTypes::TAX_ORGANIZER,
+				'field'    => 'slug',
+				'terms'    => array_map( 'sanitize_title', explode( ',', (string) $args['organizer'] ) ),
+			);
+		}
+
+		$exclude = ! empty( $args['exclude_ids'] )
+			? array_values( array_filter( array_map( 'absint', explode( ',', (string) $args['exclude_ids'] ) ) ) )
+			: array();
+
+		$q_args = array(
+			'post_type'      => PostTypes::CPT,
+			'post_status'    => 'publish',
+			'has_password'   => false,
+			'posts_per_page' => 1,
+			'meta_key'       => '_efp_start_ts',
+			'orderby'        => 'meta_value_num',
+			'order'          => 'ASC',
+			'meta_query'     => array(
+				array(
+					'key'     => '_efp_start_ts',
+					'value'   => time(),
+					'compare' => '>',
+					'type'    => 'NUMERIC',
+				),
+			),
+		);
+
+		if ( ! empty( $exclude ) ) {
+			$q_args['post__not_in'] = $exclude;
+		}
+		if ( ! empty( $tax_query ) ) {
+			$tax_query['relation'] = 'AND';
+			$q_args['tax_query']   = $tax_query;
+		}
+
+		$wp_q = new \WP_Query( $q_args );
+		if ( empty( $wp_q->posts ) || ! $wp_q->posts[0] instanceof \WP_Post ) {
+			return null;
+		}
+
+		return self::hydrate( $wp_q->posts[0] );
+	}
+
+	/**
 	 * Hydrate a single WP_Post into a normalized, view-ready event array.
 	 *
 	 * @return array<string, mixed>

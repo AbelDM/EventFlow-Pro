@@ -2239,6 +2239,337 @@
 	font-size: 13px;
 }
 
+/* ==========================================================================
+   EventFlow Pro v1.8.0 — 2-Row EventTop Hierarchy, Prominent Tile Date Badge,
+   & EventON-Style Live Now Calendar ("Próximo evento en <contador>")
+   ========================================================================== */
+
+/* 1. Clean 2-Row EventTop List Layout */
+.efp-eventtop {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 16px 18px;
+}
+
+.efp-top-left {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-shrink: 0;
+}
+
+.efp-top-main {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.efp-top-head {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.efp-top-head .efp-event-title {
+	margin: 0;
+	line-height: 1.25;
+}
+
+.efp-top-head .efp-event-subtitle {
+	margin: 3px 0 0;
+	line-height: 1.4;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.efp-top-bottom {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	padding-top: 8px;
+	border-top: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+.efp-event-item.is-dark-bg .efp-top-bottom {
+	border-top-color: rgba(255, 255, 255, 0.18);
+}
+
+.efp-top-bottom .efp-top-org-text {
+	margin: 0;
+}
+
+.efp-top-bottom-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+}
+
+.efp-top-bottom-meta .efp-top-pills,
+.efp-top-bottom-meta .efp-top-cats {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+}
+
+@media (max-width: 680px) {
+	.efp-eventtop {
+		flex-wrap: wrap;
+		align-items: flex-start;
+	}
+	.efp-top-left {
+		width: 100%;
+	}
+	.efp-top-main {
+		width: calc(100% - 34px);
+	}
+}
+
+/* 2. Tile / Card View — High-Contrast White/Black Date Badge & Info */
+.efp-tile-card .efp-tile-date {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-width: 64px;
+	padding: 8px 10px;
+	border-radius: 11px;
+	background: #ffffff !important;
+	color: #000000 !important;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+	line-height: 1.1;
+}
+
+.efp-tile-card .efp-tile-day {
+	font-size: 22px;
+	font-weight: 800;
+	color: #000000 !important;
+}
+
+.efp-tile-card .efp-tile-mon {
+	font-size: 11px;
+	font-weight: 800;
+	letter-spacing: 0.05em;
+	color: #0f172a !important;
+	margin-top: 2px;
+}
+
+.efp-tile-card .efp-tile-year {
+	font-size: 10px;
+	font-weight: 700;
+	color: #334155 !important;
+}
+
+.efp-tile-badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	justify-content: flex-end;
+}
+
+.efp-tile-bottom .efp-tile-datetime {
+	margin: 5px 0 2px;
+	font-size: 12px;
+	font-weight: 600;
+	color: #f8fafc;
+}
+
+.efp-tile-bottom .efp-tile-loc {
+	margin: 0;
+	font-size: 12px;
+	color: #cbd5e1;
+}
+
+/* 3. EventON-Style Live Now Calendar */
+.efp-livenow-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.efp-livenow-banner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 14px 18px;
+	border-radius: 14px;
+	background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+	color: #ffffff;
+}
+
+.efp-livenow-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.efp-live-pulse {
+	width: 11px;
+	height: 11px;
+	border-radius: 50%;
+	background: #22c55e;
+	box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+	animation: efpLivePulse 1.6s infinite;
+}
+
+@keyframes efpLivePulse {
+	0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.75); }
+	70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+	100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+
+.efp-livenow-badge-text {
+	font-size: 14px;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: #ffffff;
+}
+
+.efp-livenow-clock {
+	font-size: 13px;
+	font-weight: 600;
+	color: #cbd5e1;
+}
+
+.efp-livenow-empty {
+	padding: 20px 22px;
+	border-radius: 14px;
+	background: #f8fafc;
+	border: 1px dashed #cbd5e1;
+	text-align: center;
+	color: #475569;
+	font-weight: 600;
+}
+
+.efp-livenow-empty p {
+	margin: 0;
+}
+
+.efp-livenow-next-card {
+	border-radius: 16px;
+	overflow: hidden;
+	border: 1px solid var(--efp-border);
+	background: #ffffff;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+	cursor: pointer;
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.efp-livenow-next-card:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+}
+
+.efp-livenow-next-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 18px;
+	background: var(--efp-event-color, var(--efp-primary));
+	color: #ffffff;
+}
+
+.efp-livenow-next-kicker {
+	font-size: 13px;
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: #ffffff;
+}
+
+.efp-livenow-next-timer .efp-countdown-units {
+	display: inline-flex;
+	gap: 8px;
+}
+
+.efp-livenow-next-timer .efp-countdown-units span {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	min-width: 48px;
+	padding: 6px 8px;
+	border-radius: 10px;
+	background: rgba(15, 23, 42, 0.35);
+	color: #ffffff;
+}
+
+.efp-livenow-next-timer .efp-countdown-units strong {
+	font-size: 18px;
+	font-weight: 800;
+	line-height: 1.1;
+	color: #ffffff;
+}
+
+.efp-livenow-next-timer .efp-countdown-units small {
+	font-size: 10px;
+	text-transform: uppercase;
+	color: rgba(255, 255, 255, 0.85);
+}
+
+.efp-livenow-next-body {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px;
+	padding: 16px 18px;
+}
+
+.efp-livenow-next-thumb {
+	width: 72px;
+	height: 72px;
+	flex: 0 0 72px;
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+.efp-livenow-next-thumb img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.efp-livenow-next-info {
+	flex: 1 1 220px;
+	min-width: 0;
+}
+
+.efp-livenow-next-info h4 {
+	margin: 0 0 6px;
+	font-size: 17px;
+	font-weight: 700;
+	color: #0f172a;
+}
+
+.efp-livenow-next-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	font-size: 13px;
+	color: #475569;
+}
+
+.efp-livenow-next-cta {
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--efp-primary);
+	white-space: nowrap;
+}
+
+
 
 
 

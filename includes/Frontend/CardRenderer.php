@@ -256,13 +256,44 @@ final class CardRenderer {
 			<?php endif; ?>
 
 				<?php
+				$left_ids   = array( 'event_thumb', 'date_badge' );
+				$head_ids   = array( 'title' );
+				$bottom_ids = array( 'status_pill', 'time_meta', 'location_meta', 'categories' );
+
+				// 1. Left visual cluster: Featured Thumbnail first, then White/Black Date Badge.
+				echo '<div class="efp-top-left">';
 				foreach ( $designer['eventtop'] as $block ) {
-					if ( empty( $block['enabled'] ) ) {
+					if ( empty( $block['enabled'] ) || ! in_array( (string) $block['id'], $left_ids, true ) ) {
+						continue;
+					}
+					self::render_top_block( (string) $block['id'], $event, $day_num, $mon_abbr, $year_num, $lang );
+				}
+				echo '</div>';
+
+				// 2. Main content column: Title + Description on top, Organizer + Mode + Status + Time + Location + Countdown below.
+				echo '<div class="efp-top-main">';
+				echo '<div class="efp-top-head">';
+				foreach ( $designer['eventtop'] as $block ) {
+					if ( empty( $block['enabled'] ) || ! in_array( (string) $block['id'], $head_ids, true ) ) {
+						continue;
+					}
+					self::render_top_block( (string) $block['id'], $event, $day_num, $mon_abbr, $year_num, $lang );
+				}
+				echo '</div>';
+
+				echo '<div class="efp-top-bottom">';
+				self::render_top_organizer_line( $event );
+				echo '<div class="efp-top-bottom-meta">';
+				foreach ( $designer['eventtop'] as $block ) {
+					if ( empty( $block['enabled'] ) || ! in_array( (string) $block['id'], $bottom_ids, true ) ) {
 						continue;
 					}
 					self::render_top_block( (string) $block['id'], $event, $day_num, $mon_abbr, $year_num, $lang );
 				}
 				do_action( 'efp_eventtop_actions', $event, $lang );
+				echo '</div>';
+				echo '</div>';
+				echo '</div>';
 				?>
 
 				<span class="efp-eventtop-chevron" aria-hidden="true">&#8250;</span>
@@ -279,6 +310,27 @@ final class CardRenderer {
 		</article>
 		<?php
 		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Render plain-text "Evento organizado por: ..." line in the bottom row of EventTop.
+	 */
+	private static function render_top_organizer_line( array $event ): void {
+		if ( empty( $event['organizers'] ) || ! is_array( $event['organizers'] ) ) {
+			return;
+		}
+		$org_names = array();
+		foreach ( $event['organizers'] as $org ) {
+			$n = trim( (string) ( $org['name'] ?? '' ) );
+			if ( '' !== $n ) {
+				$org_names[] = $n;
+			}
+		}
+		$org_names = array_values( array_unique( $org_names ) );
+		if ( empty( $org_names ) ) {
+			return;
+		}
+		echo '<p class="efp-top-org-text"><strong>' . esc_html__( 'Evento organizado por:', 'eventflow-pro' ) . '</strong> ' . esc_html( implode( ', ', $org_names ) ) . '</p>';
 	}
 
 	/**
@@ -314,27 +366,14 @@ final class CardRenderer {
 				break;
 
 			case 'title':
-				$org_names = array();
-				if ( ! empty( $event['organizers'] ) && is_array( $event['organizers'] ) ) {
-					foreach ( $event['organizers'] as $org ) {
-						$n = trim( (string) ( $org['name'] ?? '' ) );
-						if ( '' !== $n ) {
-							$org_names[] = $n;
-						}
-					}
-					$org_names = array_values( array_unique( $org_names ) );
-				}
+				$desc_line = ! empty( $event['subtitle'] )
+					? (string) $event['subtitle']
+					: ( ! empty( $event['excerpt'] ) ? (string) $event['excerpt'] : '' );
 				?>
 				<div class="efp-top-title-group">
 					<h3 class="efp-event-title"><?php echo esc_html( (string) $event['title'] ); ?></h3>
-					<?php if ( ! empty( $event['subtitle'] ) ) : ?>
-						<p class="efp-event-subtitle"><?php echo esc_html( (string) $event['subtitle'] ); ?></p>
-					<?php endif; ?>
-					<?php if ( ! empty( $org_names ) ) : ?>
-						<p class="efp-top-org-text">
-							<strong><?php esc_html_e( 'Evento organizado por:', 'eventflow-pro' ); ?></strong>
-							<?php echo esc_html( implode( ', ', $org_names ) ); ?>
-						</p>
+					<?php if ( '' !== $desc_line ) : ?>
+						<p class="efp-event-subtitle"><?php echo esc_html( $desc_line ); ?></p>
 					<?php endif; ?>
 				</div>
 				<?php
