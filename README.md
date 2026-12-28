@@ -2,13 +2,22 @@
 
 **EventFlow Pro** es una plataforma empresarial de gestión de eventos para WordPress diseñada con arquitectura modular (**Core + 25 Módulos activables**), PSR-4, PHP 8.2+ y experiencia visual minimalista, moderna y Mobile-First, con paridad funcional completa respecto a **EventON 5.1.3** y su ecosistema de addons.
 
-- **Versión actual:** `1.9.0`
+- **Versión actual:** `1.10.0`
 - **Requisitos:** WordPress `6.4+`, PHP `8.2+`
 - **Autor:** Abel Daza
 - **Soporte directo por WhatsApp:** [+51 994 447 715](https://wa.me/51994447715)
 - **Repositorio oficial:** https://github.com/AbelDM/EventFlow-Pro
 
 ---
+
+## Novedades de la versión 1.10.0
+
+- **Vista de eventos pasados sin navegación redundante:** Al mostrar eventos pasados (`past_only="yes"` o al activar *Ver eventos pasados*), se ocultan los controles de **Mes, Año, Hoy y Ver eventos pasados**.
+- **Características y protocolos traducidos al español:** Todos los chips de características muestran su etiqueta completa en español (cambiando `Livestream` por **`Transmisión en vivo`**).
+- **Cabecera del Popup más limpia:** Eliminada la fecha y hora debajo del título del popup; ahora muestra únicamente el **Título** y su **descripción/subtítulo**.
+- **Nota informativa junto al botón `REGISTRARSE AQUÍ`:** Se muestra el texto *"Para participar en este evento es necesario que se registre con sus datos."* al costado del botón (personalizable desde **Ajustes > General y Apariencia**).
+- **Sucediendo ahora (`Live Now`) personalizable y sin fecha/hora:** Eliminada la fecha y hora del banner superior y añadido selector de **color de fondo** con contraste automático en **Ajustes > General y Apariencia**.
+- **Lista de eventos ultracompacta:** Altura vertical optimizada con miniatura de `54×54px`, badge de fecha compacto y metadatos inferiores integrados en una sola línea limpia.
 
 ## Novedades de la versión 1.9.0
 
@@ -160,7 +169,7 @@ Activa o desactiva cada módulo desde **EventFlow Pro > Addons** para mantener e
 ## Instalación y Actualizaciones Automáticas
 
 1. Descarga el paquete instalable desde:
-   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.9.0.zip
+   https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/eventflow-pro-1.10.0.zip
 2. Súbelo en **WordPress > Plugins > Añadir nuevo > Subir plugin** y actívalo.
 3. El actualizador integrado (`includes/Core/Updater.php`) consulta automáticamente:
    `https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/eventflow-pro/info.json`

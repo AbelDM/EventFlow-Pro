@@ -769,6 +769,10 @@ final class AdminManager {
 								<label for="org_sponsor_logo_size"><?php esc_html_e( 'Tamaño de logos de Organizadores y Auspiciadores (px)', 'eventflow-pro' ); ?></label>
 								<input type="number" min="36" max="140" id="org_sponsor_logo_size" name="efp_settings[org_sponsor_logo_size]" value="<?php echo esc_attr( (string) ( $settings['org_sponsor_logo_size'] ?? 64 ) ); ?>" />
 							</div>
+							<div class="efp-field">
+								<label for="livenow_bg_color"><?php esc_html_e( 'Color de fondo de "Sucediendo ahora" (Live Now)', 'eventflow-pro' ); ?></label>
+								<input type="color" id="livenow_bg_color" name="efp_settings[livenow_bg_color]" value="<?php echo esc_attr( (string) ( $settings['livenow_bg_color'] ?? '#0f172a' ) ); ?>" />
+							</div>
 							<div class="efp-field efp-field-checkbox">
 								<label><input type="checkbox" name="efp_settings[list_show_featured_image]" value="1" <?php checked( ! empty( $settings['list_show_featured_image'] ) ); ?> /> <?php esc_html_e( 'Mostrar miniatura de imagen destacada en la vista de lista', 'eventflow-pro' ); ?></label>
 								<label><input type="checkbox" name="efp_settings[list_apply_event_color_bg]" value="1" <?php checked( ! isset( $settings['list_apply_event_color_bg'] ) || ! empty( $settings['list_apply_event_color_bg'] ) ); ?> /> <?php esc_html_e( 'Aplicar el color propio de cada evento al fondo de su tarjeta en la lista (con contraste automático)', 'eventflow-pro' ); ?></label>
@@ -782,6 +786,10 @@ final class AdminManager {
 							<div class="efp-field">
 								<label for="default_reg_btn_text"><?php esc_html_e( 'Texto por defecto del botón de inscripción', 'eventflow-pro' ); ?></label>
 								<input type="text" id="default_reg_btn_text" name="efp_settings[default_reg_btn_text]" value="<?php echo esc_attr( (string) ( $settings['default_reg_btn_text'] ?? 'REGISTRARSE AQUÍ' ) ); ?>" placeholder="REGISTRARSE AQUÍ" />
+							</div>
+							<div class="efp-field">
+								<label for="default_reg_helper_text"><?php esc_html_e( 'Texto informativo junto al botón de inscripción', 'eventflow-pro' ); ?></label>
+								<input type="text" id="default_reg_helper_text" name="efp_settings[default_reg_helper_text]" value="<?php echo esc_attr( (string) ( $settings['default_reg_helper_text'] ?? 'Para participar en este evento es necesario que se registre con sus datos.' ) ); ?>" placeholder="Para participar en este evento es necesario que se registre con sus datos." />
 							</div>
 							<div class="efp-field">
 								<label for="default_reg_shortcode"><?php esc_html_e( 'Shortcode de formulario global (ej. Boletín WP)', 'eventflow-pro' ); ?></label>
@@ -1181,9 +1189,11 @@ final class AdminManager {
 				$clean['enable_schema_jsonld']     = ! empty( $raw['enable_schema_jsonld'] );
 				$clean['list_card_bg_color']        = sanitize_hex_color( (string) ( $raw['list_card_bg_color'] ?? '#ffffff' ) ) ?: '#ffffff';
 				$clean['org_sponsor_logo_size']     = max( 36, min( 140, absint( $raw['org_sponsor_logo_size'] ?? 64 ) ) );
+				$clean['livenow_bg_color']          = sanitize_hex_color( (string) ( $raw['livenow_bg_color'] ?? '#0f172a' ) ) ?: '#0f172a';
 				$clean['list_show_featured_image']  = ! empty( $raw['list_show_featured_image'] );
 				$clean['list_apply_event_color_bg'] = ! empty( $raw['list_apply_event_color_bg'] );
 				$clean['default_reg_btn_text']      = sanitize_text_field( (string) ( $raw['default_reg_btn_text'] ?? 'REGISTRARSE AQUÍ' ) );
+				$clean['default_reg_helper_text']   = sanitize_text_field( (string) ( $raw['default_reg_helper_text'] ?? 'Para participar en este evento es necesario que se registre con sus datos.' ) );
 				$clean['default_reg_shortcode']     = sanitize_text_field( (string) ( $raw['default_reg_shortcode'] ?? '' ) );
 				$clean['filter_show_search']        = ! empty( $raw['filter_show_search'] );
 				$clean['filter_show_category']      = ! empty( $raw['filter_show_category'] );

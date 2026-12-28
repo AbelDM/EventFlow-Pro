@@ -172,16 +172,18 @@ final class FrontendManager {
 			}
 		}
 
-		$reg_bg = sanitize_hex_color( (string) ( $settings['reg_btn_bg_color'] ?? '#2563eb' ) ) ?: '#2563eb';
-		$reg_tx = sanitize_hex_color( (string) ( $settings['reg_btn_text_color'] ?? '#ffffff' ) ) ?: '#ffffff';
-		$reg_sz = max( 11, min( 32, absint( $settings['reg_btn_font_size'] ?? 14 ) ) );
-		$reg_wt = preg_replace( '/[^0-9]/', '', (string) ( $settings['reg_btn_font_weight'] ?? '700' ) ) ?: '700';
+		$reg_bg     = sanitize_hex_color( (string) ( $settings['reg_btn_bg_color'] ?? '#2563eb' ) ) ?: '#2563eb';
+		$reg_tx     = sanitize_hex_color( (string) ( $settings['reg_btn_text_color'] ?? '#ffffff' ) ) ?: '#ffffff';
+		$reg_sz     = max( 11, min( 32, absint( $settings['reg_btn_font_size'] ?? 14 ) ) );
+		$reg_wt     = preg_replace( '/[^0-9]/', '', (string) ( $settings['reg_btn_font_weight'] ?? '700' ) ) ?: '700';
+		$livenow_bg = sanitize_hex_color( (string) ( $settings['livenow_bg_color'] ?? '#0f172a' ) ) ?: '#0f172a';
 		$typo_vars .= sprintf(
-			'--efp-reg-btn-bg:%1$s;--efp-reg-btn-color:%2$s;--efp-reg-btn-size:%3$dpx;--efp-reg-btn-weight:%4$s;',
+			'--efp-reg-btn-bg:%1$s;--efp-reg-btn-color:%2$s;--efp-reg-btn-size:%3$dpx;--efp-reg-btn-weight:%4$s;--efp-livenow-bg:%5$s;',
 			esc_attr( $reg_bg ),
 			esc_attr( $reg_tx ),
 			$reg_sz,
-			esc_attr( $reg_wt )
+			esc_attr( $reg_wt ),
+			esc_attr( $livenow_bg )
 		);
 
 		$inline_css = sprintf(
@@ -355,29 +357,31 @@ final class FrontendManager {
 
 			<?php if ( ! $is_now ) : ?>
 				<!-- Top Navigation Bar: Month Jumper & View Switcher -->
-				<div class="efp-cal-header">
-					<div class="efp-month-nav">
-						<button type="button" class="efp-nav-btn" data-efp-prev aria-label="<?php esc_attr_e( 'Mes anterior', 'eventflow-pro' ); ?>">&lsaquo;</button>
-						<div class="efp-month-jumper">
-							<select class="efp-jumper-month" aria-label="<?php echo esc_attr( Translator::t( 'month_jumper_label', 'Ir al mes', $lang ) ); ?>">
-								<?php for ( $m = 1; $m <= 12; $m++ ) : ?>
-									<option value="<?php echo esc_attr( (string) $m ); ?>" <?php selected( $current_month, $m ); ?>>
-										<?php echo esc_html( date_i18n( 'F', gmmktime( 0, 0, 0, $m, 1, $current_year ) ) ); ?>
-									</option>
-								<?php endfor; ?>
-							</select>
-							<select class="efp-jumper-year" aria-label="<?php esc_attr_e( 'Año', 'eventflow-pro' ); ?>">
-								<?php for ( $y = $current_year - 2; $y <= $current_year + 3; $y++ ) : ?>
-									<option value="<?php echo esc_attr( (string) $y ); ?>" <?php selected( $current_year, $y ); ?>><?php echo esc_html( (string) $y ); ?></option>
-								<?php endfor; ?>
-							</select>
+				<div class="efp-cal-header <?php echo $is_past ? 'is-past-only' : ''; ?>">
+					<?php if ( ! $is_past ) : ?>
+						<div class="efp-month-nav">
+							<button type="button" class="efp-nav-btn" data-efp-prev aria-label="<?php esc_attr_e( 'Mes anterior', 'eventflow-pro' ); ?>">&lsaquo;</button>
+							<div class="efp-month-jumper">
+								<select class="efp-jumper-month" aria-label="<?php echo esc_attr( Translator::t( 'month_jumper_label', 'Ir al mes', $lang ) ); ?>">
+									<?php for ( $m = 1; $m <= 12; $m++ ) : ?>
+										<option value="<?php echo esc_attr( (string) $m ); ?>" <?php selected( $current_month, $m ); ?>>
+											<?php echo esc_html( date_i18n( 'F', gmmktime( 0, 0, 0, $m, 1, $current_year ) ) ); ?>
+										</option>
+									<?php endfor; ?>
+								</select>
+								<select class="efp-jumper-year" aria-label="<?php esc_attr_e( 'Año', 'eventflow-pro' ); ?>">
+									<?php for ( $y = $current_year - 2; $y <= $current_year + 3; $y++ ) : ?>
+										<option value="<?php echo esc_attr( (string) $y ); ?>" <?php selected( $current_year, $y ); ?>><?php echo esc_html( (string) $y ); ?></option>
+									<?php endfor; ?>
+								</select>
+							</div>
+							<button type="button" class="efp-nav-btn" data-efp-next aria-label="<?php esc_attr_e( 'Mes siguiente', 'eventflow-pro' ); ?>">&rsaquo;</button>
+							<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm" data-efp-today><?php echo esc_html( Translator::t( 'today', 'Hoy', $lang ) ); ?></button>
+							<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm efp-past-toggle-btn" data-efp-toggle-past>
+								&#128337; <?php echo esc_html( Translator::t( 'view_past_events', 'Ver eventos pasados', $lang ) ); ?>
+							</button>
 						</div>
-						<button type="button" class="efp-nav-btn" data-efp-next aria-label="<?php esc_attr_e( 'Mes siguiente', 'eventflow-pro' ); ?>">&rsaquo;</button>
-						<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm" data-efp-today><?php echo esc_html( Translator::t( 'today', 'Hoy', $lang ) ); ?></button>
-						<button type="button" class="efp-btn efp-btn-ghost efp-btn-sm efp-past-toggle-btn <?php echo $is_past ? 'is-active' : ''; ?>" data-efp-toggle-past>
-							&#128337; <?php echo esc_html( Translator::t( 'view_past_events', 'Ver eventos pasados', $lang ) ); ?>
-						</button>
-					</div>
+					<?php endif; ?>
 
 					<div class="efp-view-switcher">
 						<?php
@@ -495,17 +499,17 @@ final class FrontendManager {
 	private function render_live_now_calendar( array $live_events, array $ctx ): string {
 		$lang       = (string) ( $ctx['lang'] ?? 'L1' );
 		$next_event = EventQuery::query_next_upcoming( $ctx );
-		$now_str    = \EventFlowPro\Core\Recurrence::format_dmy( time(), wp_timezone_string(), true );
+		$live_bg    = sanitize_hex_color( (string) $this->plugin->options()->get( 'livenow_bg_color', '#0f172a' ) ) ?: '#0f172a';
+		$live_mode  = CardRenderer::is_dark_color( $live_bg ) ? 'is-dark-bg' : 'is-light-bg';
 
 		ob_start();
 		?>
 		<div class="efp-livenow-wrap">
-			<div class="efp-livenow-banner">
+			<div class="efp-livenow-banner <?php echo esc_attr( $live_mode ); ?>" style="--efp-livenow-bg:<?php echo esc_attr( $live_bg ); ?>;background:<?php echo esc_attr( $live_bg ); ?>;">
 				<div class="efp-livenow-status">
 					<span class="efp-live-pulse" aria-hidden="true"></span>
 					<span class="efp-livenow-badge-text"><?php echo esc_html( Translator::t( 'happening_now', 'SUCEDIENDO AHORA', $lang ) ); ?></span>
 				</div>
-				<span class="efp-livenow-clock"><?php echo esc_html( $now_str ); ?></span>
 			</div>
 
 			<div class="efp-livenow-current">
@@ -681,18 +685,20 @@ final class FrontendManager {
 			wp_send_json_error( array( 'message' => __( 'Evento no encontrado.', 'eventflow-pro' ) ), 404 );
 		}
 
-		$event     = EventQuery::hydrate( $post );
-		$inst      = $event['instance'];
-		$date_line = (string) ( $inst['formatted_range'] ?? \EventFlowPro\Core\Recurrence::format_event_range( $inst ) );
-		$fin_badge = ! empty( $event['is_finished'] )
+		$event      = EventQuery::hydrate( $post );
+		$fin_badge  = ! empty( $event['is_finished'] )
 			? '<span class="efp-pill-badge efp-pill-finished" style="margin-bottom:6px;display:inline-block;">' . esc_html( Translator::t( 'status_finished', 'FINALIZADO', $lang ) ) . '</span>'
 			: '';
-		$hdr_mode  = CardRenderer::resolve_is_dark( (string) $event['color'], (string) ( $event['color_scheme'] ?? 'auto' ) ) ? 'is-dark-bg' : 'is-light-bg';
+		$hdr_mode   = CardRenderer::resolve_is_dark( (string) $event['color'], (string) ( $event['color_scheme'] ?? 'auto' ) ) ? 'is-dark-bg' : 'is-light-bg';
+		$header_txt = ! empty( $event['subtitle'] )
+			? (string) $event['subtitle']
+			: ( ! empty( $event['excerpt'] ) ? (string) $event['excerpt'] : '' );
+		$desc_html  = '' !== $header_txt ? '<p>' . esc_html( $header_txt ) . '</p>' : '';
 
 		$html = '<div class="efp-modal-header ' . esc_attr( $hdr_mode ) . '" style="--efp-event-color:' . esc_attr( (string) $event['color'] ) . ';background:' . esc_attr( (string) $event['color'] ) . ';">'
 			. $fin_badge
 			. '<h2>' . esc_html( (string) $event['title'] ) . '</h2>'
-			. '<p>' . esc_html( $date_line ) . ( ! empty( $event['subtitle'] ) ? ' &middot; ' . esc_html( (string) $event['subtitle'] ) : '' ) . '</p>'
+			. $desc_html
 			. '</div><div class="efp-eventcard-inner">' . CardRenderer::render_card_body( $event, $lang ) . '</div>';
 
 		wp_send_json_success( array( 'html' => $html ) );

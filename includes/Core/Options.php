@@ -79,7 +79,9 @@ final class Options {
 			'list_card_bg_color'           => '#ffffff',
 			'list_apply_event_color_bg'    => true,
 			'org_sponsor_logo_size'        => 64,
+			'livenow_bg_color'             => '#0f172a',
 			'default_reg_btn_text'         => 'REGISTRARSE AQUÍ',
+			'default_reg_helper_text'      => 'Para participar en este evento es necesario que se registre con sus datos.',
 			'default_reg_shortcode'        => '',
 			// Configurable Typography (color, size in px, weight)
 			'typo_filters_color'           => '',

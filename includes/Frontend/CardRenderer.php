@@ -83,14 +83,16 @@ final class CardRenderer {
 		if ( empty( $event['reg_enabled'] ) || ! empty( $event['is_finished'] ) ) {
 			return;
 		}
-		$opts     = Plugin::instance()->options();
-		$btn_text = ! empty( $event['reg_btn_text'] )
+		$opts        = Plugin::instance()->options();
+		$btn_text    = ! empty( $event['reg_btn_text'] )
 			? (string) $event['reg_btn_text']
 			: ( (string) $opts->get( 'default_reg_btn_text', 'REGISTRARSE AQUÍ' ) ?: 'REGISTRARSE AQUÍ' );
-		$mode     = (string) ( $event['reg_mode'] ?? 'form_modal' );
-		$ext_url  = (string) ( $event['reg_external_url'] ?? '' );
+		$helper_text = trim( (string) $opts->get( 'default_reg_helper_text', 'Para participar en este evento es necesario que se registre con sus datos.' ) );
+		$mode        = (string) ( $event['reg_mode'] ?? 'form_modal' );
+		$ext_url     = (string) ( $event['reg_external_url'] ?? '' );
 
 		echo '<div class="efp-card-block efp-card-reg-cta">';
+		echo '<div class="efp-reg-cta-row">';
 		if ( 'external_link' === $mode && '' !== $ext_url ) {
 			printf(
 				'<a href="%1$s" target="_blank" rel="noopener noreferrer" class="efp-btn efp-btn-primary efp-reg-cta-btn">%2$s %3$s</a>',
@@ -107,6 +109,10 @@ final class CardRenderer {
 				esc_html( $btn_text )
 			);
 		}
+		if ( '' !== $helper_text ) {
+			echo '<p class="efp-reg-cta-note">' . esc_html( $helper_text ) . '</p>';
+		}
+		echo '</div>';
 		echo '</div>';
 	}
 
@@ -719,12 +725,24 @@ final class CardRenderer {
 
 			case 'highlights_health':
 				if ( ! empty( $event['highlights'] ) || ! empty( $event['health_notes'] ) ) {
+					$highlight_labels = array(
+						'wheelchair'  => __( 'Acceso para silla de ruedas', 'eventflow-pro' ),
+						'wifi'        => __( 'Wi-Fi gratuito', 'eventflow-pro' ),
+						'parking'     => __( 'Estacionamiento disponible', 'eventflow-pro' ),
+						'certificate' => __( 'Incluye certificado', 'eventflow-pro' ),
+						'livestream'  => __( 'Transmisión en vivo', 'eventflow-pro' ),
+						'family'      => __( 'Apto para familias', 'eventflow-pro' ),
+						'mask_opt'    => __( 'Protocolo sanitario activo', 'eventflow-pro' ),
+						'catering'    => __( 'Coffee break / Refrigerio', 'eventflow-pro' ),
+					);
 					echo '<div class="efp-card-block efp-card-highlights">';
 					echo '<h4 class="efp-card-heading">' . self::svg_icon( 'check' ) . ' ' . esc_html__( 'Características y Protocolos', 'eventflow-pro' ) . '</h4>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					if ( ! empty( $event['highlights'] ) ) {
 						echo '<div class="efp-highlight-chips">';
 						foreach ( $event['highlights'] as $h ) {
-							echo '<span class="efp-highlight-chip">&#10003; ' . esc_html( ucfirst( str_replace( '_', ' ', (string) $h ) ) ) . '</span>';
+							$h_key = sanitize_key( (string) $h );
+							$h_txt = $highlight_labels[ $h_key ] ?? ucfirst( str_replace( '_', ' ', (string) $h ) );
+							echo '<span class="efp-highlight-chip">&#10003; ' . esc_html( $h_txt ) . '</span>';
 						}
 						echo '</div>';
 					}
