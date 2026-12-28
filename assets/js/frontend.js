@@ -708,4 +708,42 @@
 			}
 		}
 	});
+
+	// 5. Full-Size Featured Image Zoom Lightbox
+	document.addEventListener('click', (e) => {
+		const zoomTrigger = e.target.closest('[data-efp-zoom-img]');
+		if (!zoomTrigger) return;
+		const src = zoomTrigger.dataset.efpZoomImg || '';
+		if (!src) return;
+		const alt = zoomTrigger.dataset.zoomAlt || '';
+
+		const existing = document.getElementById('efp-img-lightbox');
+		if (existing) existing.remove();
+
+		const overlay = document.createElement('div');
+		overlay.id = 'efp-img-lightbox';
+		overlay.className = 'efp-img-lightbox';
+		overlay.setAttribute('role', 'dialog');
+		overlay.setAttribute('aria-modal', 'true');
+		overlay.innerHTML =
+			'<div class="efp-img-lightbox-shell">' +
+			'<button type="button" class="efp-img-lightbox-close" aria-label="Cerrar">&times;</button>' +
+			'<img src="' + src.replace(/"/g, '&quot;') + '" alt="' + alt.replace(/"/g, '&quot;') + '" />' +
+			'</div>';
+
+		const closeFn = () => {
+			overlay.remove();
+			document.removeEventListener('keydown', onEsc);
+		};
+		const onEsc = (ev) => {
+			if (ev.key === 'Escape') closeFn();
+		};
+		overlay.addEventListener('click', (ev) => {
+			if (ev.target === overlay || ev.target.closest('.efp-img-lightbox-close')) {
+				closeFn();
+			}
+		});
+		document.addEventListener('keydown', onEsc);
+		document.body.appendChild(overlay);
+	});
 })();

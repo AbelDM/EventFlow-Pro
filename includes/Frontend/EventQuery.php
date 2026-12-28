@@ -487,6 +487,7 @@ final class EventQuery {
 			'excerpt'             => wp_strip_all_tags( (string) ( $post->post_excerpt ?: wp_trim_words( $post->post_content, 28 ) ) ),
 			'content'             => apply_filters( 'the_content', $post->post_content ),
 			'thumbnail'           => (string) get_the_post_thumbnail_url( $id, 'large' ),
+			'thumbnail_full'      => (string) get_the_post_thumbnail_url( $id, 'full' ),
 			'custom_thumb'        => (string) get_post_meta( $id, '_efp_custom_thumb_url', true ),
 			'color'               => $color,
 			'color_scheme'        => (string) get_post_meta( $id, '_efp_color_scheme', true ) ?: 'auto',

@@ -172,6 +172,18 @@ final class FrontendManager {
 			}
 		}
 
+		$reg_bg = sanitize_hex_color( (string) ( $settings['reg_btn_bg_color'] ?? '#2563eb' ) ) ?: '#2563eb';
+		$reg_tx = sanitize_hex_color( (string) ( $settings['reg_btn_text_color'] ?? '#ffffff' ) ) ?: '#ffffff';
+		$reg_sz = max( 11, min( 32, absint( $settings['reg_btn_font_size'] ?? 14 ) ) );
+		$reg_wt = preg_replace( '/[^0-9]/', '', (string) ( $settings['reg_btn_font_weight'] ?? '700' ) ) ?: '700';
+		$typo_vars .= sprintf(
+			'--efp-reg-btn-bg:%1$s;--efp-reg-btn-color:%2$s;--efp-reg-btn-size:%3$dpx;--efp-reg-btn-weight:%4$s;',
+			esc_attr( $reg_bg ),
+			esc_attr( $reg_tx ),
+			$reg_sz,
+			esc_attr( $reg_wt )
+		);
+
 		$inline_css = sprintf(
 			':root{--efp-primary:%1$s;--efp-secondary:%2$s;--efp-grad-start:%3$s;--efp-grad-end:%4$s;--efp-brand-logo-size:%5$dpx;%6$s}%7$s',
 			esc_attr( (string) $settings['primary_color'] ),

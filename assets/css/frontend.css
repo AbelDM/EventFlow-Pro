@@ -2569,6 +2569,257 @@
 	white-space: nowrap;
 }
 
+/* ==========================================================================
+   EventFlow Pro v1.9.0 — Image Zoom Lightbox, Compact Minimalist List,
+   Configurable Registration Button, Next Event Normal Weight & Hero Countdown
+   ========================================================================== */
+
+/* 1. Compact & Minimalist List View */
+.efp-events-list {
+	gap: 8px;
+}
+
+.efp-eventtop {
+	padding: 10px 14px;
+	gap: 12px;
+}
+
+.efp-top-left {
+	gap: 10px;
+}
+
+.efp-top-thumb {
+	width: 78px;
+	height: 78px;
+	flex: 0 0 78px;
+	border-radius: 10px;
+}
+
+.efp-event-item .efp-date-badge,
+.efp-event-item.is-dark-bg .efp-date-badge,
+.efp-event-item.is-light-bg .efp-date-badge {
+	min-width: 68px;
+	padding: 6px 10px;
+	border-radius: 10px;
+}
+
+.efp-event-item .efp-date-badge .efp-date-day,
+.efp-event-item.is-dark-bg .efp-date-badge .efp-date-day,
+.efp-event-item.is-light-bg .efp-date-badge .efp-date-day {
+	font-size: 23px !important;
+}
+
+.efp-event-item .efp-date-badge .efp-date-mon,
+.efp-event-item.is-dark-bg .efp-date-badge .efp-date-mon,
+.efp-event-item.is-light-bg .efp-date-badge .efp-date-mon {
+	font-size: 11px !important;
+	margin-top: 2px;
+}
+
+.efp-event-item .efp-date-badge .efp-date-year,
+.efp-event-item.is-dark-bg .efp-date-badge .efp-date-year,
+.efp-event-item.is-light-bg .efp-date-badge .efp-date-year {
+	font-size: 10px !important;
+}
+
+.efp-top-main {
+	gap: 5px;
+}
+
+.efp-top-head .efp-event-subtitle {
+	-webkit-line-clamp: 1;
+	margin-top: 2px;
+}
+
+.efp-top-bottom {
+	gap: 4px;
+	padding-top: 5px;
+}
+
+.efp-top-bottom-meta {
+	gap: 6px 10px;
+}
+
+/* 2. Featured Image Zoom Overlay & Full-Screen Lightbox */
+.efp-card-media-zoomable {
+	position: relative;
+	cursor: zoom-in;
+	overflow: hidden;
+	border-radius: 12px;
+}
+
+.efp-card-media-zoomable img {
+	display: block;
+	width: 100%;
+	transition: transform 0.25s ease;
+}
+
+.efp-card-media-zoomable:hover img {
+	transform: scale(1.02);
+}
+
+.efp-img-zoom-btn {
+	position: absolute;
+	right: 12px;
+	bottom: 12px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
+	border-radius: 999px;
+	background: rgba(15, 23, 42, 0.82);
+	color: #ffffff;
+	font-size: 12px;
+	font-weight: 600;
+	backdrop-filter: blur(4px);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+	transition: background 0.15s ease;
+}
+
+.efp-card-media-zoomable:hover .efp-img-zoom-btn {
+	background: var(--efp-primary);
+}
+
+.efp-img-lightbox {
+	position: fixed;
+	inset: 0;
+	z-index: 999999;
+	background: rgba(2, 6, 23, 0.88);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 28px;
+	backdrop-filter: blur(4px);
+}
+
+.efp-img-lightbox-shell {
+	position: relative;
+	max-width: 92vw;
+	max-height: 88vh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.efp-img-lightbox-shell img {
+	max-width: 92vw;
+	max-height: 86vh;
+	width: auto;
+	height: auto;
+	border-radius: 12px;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+	object-fit: contain;
+}
+
+.efp-img-lightbox-close {
+	position: absolute;
+	top: -14px;
+	right: -14px;
+	width: 28px;
+	height: 28px;
+	padding: 0 !important;
+	border-radius: 50%;
+	border: 2px solid #ffffff;
+	background: #0f172a;
+	color: #ffffff;
+	font-size: 18px;
+	line-height: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.efp-img-lightbox-close:hover {
+	background: #dc2626;
+}
+
+/* 3. Configurable Registration CTA Button (after Fecha y Hora) */
+.efp-card-reg-cta {
+	padding: 4px 0 12px;
+	border-bottom: none;
+}
+
+.efp-reg-cta-btn {
+	background: var(--efp-reg-btn-bg, var(--efp-primary)) !important;
+	color: var(--efp-reg-btn-color, #ffffff) !important;
+	font-size: var(--efp-reg-btn-size, 14px) !important;
+	font-weight: var(--efp-reg-btn-weight, 700) !important;
+	border: none !important;
+	padding: 12px 24px;
+	border-radius: 10px;
+}
+
+/* 4. Next Event Title Normal Weight (400) */
+.efp-livenow-next-info h4 {
+	font-weight: 400 !important;
+}
+
+/* 5. Bigger, More Prominent Countdown inside Popup & EventCard */
+.efp-modal-content .efp-countdown-bar:not(.efp-countdown-top),
+.efp-eventcard .efp-countdown-bar:not(.efp-countdown-top) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	padding: 18px 22px;
+	margin: 6px 0 14px;
+	border-radius: 14px;
+	background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+	color: #ffffff;
+	box-shadow: 0 10px 26px rgba(15, 23, 42, 0.18);
+}
+
+.efp-modal-content .efp-countdown-bar:not(.efp-countdown-top) .efp-countdown-label,
+.efp-eventcard .efp-countdown-bar:not(.efp-countdown-top) .efp-countdown-label {
+	font-size: 14px;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: #f8fafc;
+}
+
+.efp-modal-content .efp-countdown-bar:not(.efp-countdown-top) .efp-countdown-units,
+.efp-eventcard .efp-countdown-bar:not(.efp-countdown-top) .efp-countdown-units {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.efp-modal-content .efp-countdown-bar:not(.efp-countdown-top) .efp-countdown-units span,
+.efp-eventcard .efp-countdown-bar:not(.efp-countdown-top) .efp-countdown-units span {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-width: 66px;
+	padding: 10px 12px;
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.12);
+	border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.efp-modal-content .efp-countdown-bar:not(.efp-countdown-top) .efp-countdown-units strong,
+.efp-eventcard .efp-countdown-bar:not(.efp-countdown-top) .efp-countdown-units strong {
+	font-size: 28px;
+	font-weight: 800;
+	line-height: 1.05;
+	color: #ffffff;
+}
+
+.efp-modal-content .efp-countdown-bar:not(.efp-countdown-top) .efp-countdown-units small,
+.efp-eventcard .efp-countdown-bar:not(.efp-countdown-top) .efp-countdown-units small {
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: #cbd5e1;
+	margin-top: 2px;
+}
+
+
 
 
 

@@ -56,14 +56,22 @@ final class CardRenderer {
 	 * @param string               $lang  Language slot.
 	 */
 	public static function render_card_body( array $event, string $lang = 'L1' ): string {
-		$designer = self::get_designer_layout();
+		$designer     = self::get_designer_layout();
+		$reg_rendered = false;
 		ob_start();
-		self::render_registration_cta( $event, $lang );
 		foreach ( $designer['eventcard'] as $block ) {
 			if ( empty( $block['enabled'] ) ) {
 				continue;
 			}
-			self::render_card_block( (string) $block['id'], $event, $lang );
+			$bid = (string) $block['id'];
+			self::render_card_block( $bid, $event, $lang );
+			if ( 'datetime_tz' === $bid ) {
+				self::render_registration_cta( $event, $lang );
+				$reg_rendered = true;
+			}
+		}
+		if ( ! $reg_rendered ) {
+			self::render_registration_cta( $event, $lang );
 		}
 		return (string) ob_get_clean();
 	}
@@ -457,10 +465,16 @@ final class CardRenderer {
 		switch ( $block_id ) {
 			case 'featured_image':
 				if ( ! empty( $event['thumbnail'] ) ) {
+					$full_img = ! empty( $event['thumbnail_full'] ) ? (string) $event['thumbnail_full'] : (string) $event['thumbnail'];
 					printf(
-						'<div class="efp-card-media"><img src="%1$s" alt="%2$s" loading="lazy" /></div>',
+						'<div class="efp-card-media efp-card-media-zoomable" data-efp-zoom-img="%1$s" data-zoom-alt="%3$s" role="button" tabindex="0" title="%4$s">'
+						. '<img src="%2$s" alt="%3$s" loading="lazy" />'
+						. '<span class="efp-img-zoom-btn" aria-hidden="true">&#128269; %4$s</span>'
+						. '</div>',
+						esc_url( $full_img ),
 						esc_url( (string) $event['thumbnail'] ),
-						esc_attr( (string) $event['title'] )
+						esc_attr( (string) $event['title'] ),
+						esc_html__( 'Ampliar imagen', 'eventflow-pro' )
 					);
 				}
 				break;

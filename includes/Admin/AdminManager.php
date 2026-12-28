@@ -870,6 +870,31 @@ final class AdminManager {
 								</div>
 							</div>
 						<?php endforeach; ?>
+
+						<hr class="efp-divider" />
+						<h3 style="margin:14px 0 8px;"><?php esc_html_e( 'Botón de Inscripción / Registro (REGISTRARSE AQUÍ)', 'eventflow-pro' ); ?></h3>
+						<div class="efp-field-grid">
+							<div class="efp-field">
+								<label for="reg_btn_bg_color"><?php esc_html_e( 'Color de fondo del botón', 'eventflow-pro' ); ?></label>
+								<input type="color" id="reg_btn_bg_color" name="efp_settings[reg_btn_bg_color]" value="<?php echo esc_attr( (string) ( $settings['reg_btn_bg_color'] ?? '#2563eb' ) ); ?>" />
+							</div>
+							<div class="efp-field">
+								<label for="reg_btn_text_color"><?php esc_html_e( 'Color del texto del botón', 'eventflow-pro' ); ?></label>
+								<input type="color" id="reg_btn_text_color" name="efp_settings[reg_btn_text_color]" value="<?php echo esc_attr( (string) ( $settings['reg_btn_text_color'] ?? '#ffffff' ) ); ?>" />
+							</div>
+							<div class="efp-field">
+								<label for="reg_btn_font_size"><?php esc_html_e( 'Tamaño de texto (px)', 'eventflow-pro' ); ?></label>
+								<input type="number" min="11" max="32" id="reg_btn_font_size" name="efp_settings[reg_btn_font_size]" value="<?php echo esc_attr( (string) ( $settings['reg_btn_font_size'] ?? 14 ) ); ?>" />
+							</div>
+							<div class="efp-field">
+								<label for="reg_btn_font_weight"><?php esc_html_e( 'Grosor del texto (font-weight)', 'eventflow-pro' ); ?></label>
+								<select id="reg_btn_font_weight" name="efp_settings[reg_btn_font_weight]">
+									<?php foreach ( $weights as $wv => $wl ) : ?>
+										<option value="<?php echo esc_attr( $wv ); ?>" <?php selected( (string) ( $settings['reg_btn_font_weight'] ?? '700' ), $wv ); ?>><?php echo esc_html( $wl ); ?></option>
+									<?php endforeach; ?>
+								</select>
+							</div>
+						</div>
 					<?php elseif ( 'single_event' === $tab ) : ?>
 						<h2><?php esc_html_e( 'Configuración de Página de un Solo Evento (Single Event)', 'eventflow-pro' ); ?></h2>
 						<p class="description" style="margin-bottom:16px;"><?php esc_html_e( 'Personaliza el diseño, cabecera, barra lateral, compartir en redes sociales y comentarios en la vista individual de cada evento.', 'eventflow-pro' ); ?></p>
@@ -1178,6 +1203,11 @@ final class AdminManager {
 					$wt                                 = (string) ( $raw[ 'typo_' . $gk . '_weight' ] ?? '400' );
 					$clean[ 'typo_' . $gk . '_weight' ] = in_array( $wt, $allowed_weights, true ) ? $wt : '400';
 				}
+				$clean['reg_btn_bg_color']    = sanitize_hex_color( (string) ( $raw['reg_btn_bg_color'] ?? '#2563eb' ) ) ?: '#2563eb';
+				$clean['reg_btn_text_color']  = sanitize_hex_color( (string) ( $raw['reg_btn_text_color'] ?? '#ffffff' ) ) ?: '#ffffff';
+				$clean['reg_btn_font_size']   = max( 11, min( 32, absint( $raw['reg_btn_font_size'] ?? 14 ) ) );
+				$reg_wt                       = (string) ( $raw['reg_btn_font_weight'] ?? '700' );
+				$clean['reg_btn_font_weight'] = in_array( $reg_wt, $allowed_weights, true ) ? $reg_wt : '700';
 			} elseif ( 'single_event' === $tab ) {
 				$clean['single_layout']               = in_array( (string) ( $raw['single_layout'] ?? 'two_columns' ), array( 'two_columns', 'modern_card', 'minimal' ), true ) ? (string) $raw['single_layout'] : 'two_columns';
 				$clean['single_max_width']            = max( 560, min( 1600, absint( $raw['single_max_width'] ?? 1040 ) ) );
